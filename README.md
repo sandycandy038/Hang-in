@@ -1,4 +1,12 @@
-# React + Vite
+# HangIn
+
+## Deploy to GitHub Pages
+
+The repository includes a GitHub Actions workflow that builds the Vite app and publishes the `dist` folder. Push to the `main` branch, then in **Settings → Pages** set the publishing source to **GitHub Actions**. The first run can also be started from the repository's **Actions** tab.
+
+The workflow sets the correct base path for both project pages and custom domains, and publishes a route fallback so links such as server and profile pages can load directly.
+
+For local development, run `npm install` once and then `npm run dev`.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
