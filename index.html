@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/hangin-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#10121b" />
+    <title>HangIn</title>
+    <style>
+      #app-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background: #0d0d12;
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 320ms ease, visibility 320ms ease;
+      }
+      #app-loading::before {
+        content: "";
+        position: absolute;
+        width: 220px;
+        height: 220px;
+        border-radius: 9999px;
+        background: radial-gradient(circle, rgba(99, 102, 241, .2), rgba(99, 102, 241, 0) 70%);
+      }
+      #app-loading img {
+        position: relative;
+        width: 88px;
+        height: 88px;
+        object-fit: contain;
+        filter: brightness(0) invert(1) drop-shadow(0 0 24px rgba(165, 180, 252, .38));
+        animation: hangin-raccoon-loader 1.35s cubic-bezier(.55, .08, .45, .92) infinite;
+        will-change: transform;
+      }
+      #app-loading.app-loading-hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      @keyframes hangin-raccoon-loader {
+        0% { transform: rotate(0deg) scale(1); }
+        100% { transform: rotate(360deg) scale(.68); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #app-loading img { animation-duration: 3s; }
+        #app-loading { transition-duration: 120ms; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app-loading" role="status" aria-label="Loading HangIn">
+      <img src="/hangin-icon.png" alt="HangIn raccoon" />
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

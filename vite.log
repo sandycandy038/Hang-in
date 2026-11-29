@@ -1,0 +1,450 @@
+[2m8:54:52 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m Re-optimizing dependencies because lockfile has changed
+
+  [32m[1mVITE[22m v8.2.0[39m  [2mready in [0m[1m606[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.1.17:[1m5173[22m/[39m  [2mWi-Fi[22m
+[2m[32m  ➜[39m[22m[2m  press [22m[1mh + enter[22m[2m to show help[22m
+[2m9:11:41 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m9:11:41 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Failed to resolve import "./pages/Classified" from "src/App.jsx". Does the file exist?[39m
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/App.jsx[39m:11:23
+[33m  8  |  import HangView from "./pages/HangView";
+  9  |  import DirectMessages from "./pages/DirectMessages";
+  10 |  import Classified from "./pages/Classified";
+     |                          ^
+  11 |  import ClassifiedAdmin from "./pages/ClassifiedAdmin";
+  12 |  import Auth from "./pages/Auth";[39m
+      at TransformPluginContext._formatLog (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31011:39)
+      at TransformPluginContext.error (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31008:14)
+      at normalizeUrl (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27957:18)
+      at async file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:28025:30
+      at async Promise.all (index 8)
+      at async TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27993:4)
+      at async EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:14)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m9:11:41 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Failed to resolve import "./pages/Classified" from "src/App.jsx". Does the file exist?
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/App.jsx[39m:11:23
+[33m  8  |  import HangView from "./pages/HangView";
+  9  |  import DirectMessages from "./pages/DirectMessages";
+  10 |  import Classified from "./pages/Classified";
+     |                          ^
+  11 |  import ClassifiedAdmin from "./pages/ClassifiedAdmin";
+  12 |  import Auth from "./pages/Auth";[39m
+[2m9:11:41 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Failed to resolve import "./pages/Classified" from "src/App.jsx". Does the file exist?[39m
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/App.jsx[39m:11:23
+[33m  8  |  import HangView from "./pages/HangView";
+  9  |  import DirectMessages from "./pages/DirectMessages";
+  10 |  import Classified from "./pages/Classified";
+     |                          ^
+  11 |  import ClassifiedAdmin from "./pages/ClassifiedAdmin";
+  12 |  import Auth from "./pages/Auth";[39m
+      at TransformPluginContext._formatLog (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31011:39)
+      at TransformPluginContext.error (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31008:14)
+      at normalizeUrl (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27957:18)
+      at async file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:28025:30
+      at async Promise.all (index 8)
+      at async TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27993:4)
+      at async EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:14)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m9:11:47 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/App.jsx[22m
+[2m9:13:19 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m9:13:27 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m9:13:40 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m9:13:40 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Failed to resolve import "./pages/Classified" from "src/App.jsx". Does the file exist?[39m
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/App.jsx[39m:11:23
+[33m  8  |  import HangView from "./pages/HangView";
+  9  |  import DirectMessages from "./pages/DirectMessages";
+  10 |  import Classified from "./pages/Classified";
+     |                          ^
+  11 |  import ClassifiedAdmin from "./pages/ClassifiedAdmin";
+  12 |  import Auth from "./pages/Auth";[39m
+      at TransformPluginContext._formatLog (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31011:39)
+      at TransformPluginContext.error (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31008:14)
+      at normalizeUrl (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27957:18)
+      at async file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:28025:30
+      at async Promise.all (index 8)
+      at async TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27993:4)
+      at async EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:14)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m9:13:40 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Failed to resolve import "./pages/Classified" from "src/App.jsx". Does the file exist?
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/App.jsx[39m:11:23
+[33m  8  |  import HangView from "./pages/HangView";
+  9  |  import DirectMessages from "./pages/DirectMessages";
+  10 |  import Classified from "./pages/Classified";
+     |                          ^
+  11 |  import ClassifiedAdmin from "./pages/ClassifiedAdmin";
+  12 |  import Auth from "./pages/Auth";[39m
+[2m9:13:40 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Failed to resolve import "./pages/Classified" from "src/App.jsx". Does the file exist?[39m
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/App.jsx[39m:11:23
+[33m  8  |  import HangView from "./pages/HangView";
+  9  |  import DirectMessages from "./pages/DirectMessages";
+  10 |  import Classified from "./pages/Classified";
+     |                          ^
+  11 |  import ClassifiedAdmin from "./pages/ClassifiedAdmin";
+  12 |  import Auth from "./pages/Auth";[39m
+      at TransformPluginContext._formatLog (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31011:39)
+      at TransformPluginContext.error (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31008:14)
+      at normalizeUrl (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27957:18)
+      at async file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:28025:30
+      at async Promise.all (index 8)
+      at async TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27993:4)
+      at async EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:14)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m9:13:45 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/App.jsx[22m
+[2m9:15:10 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/HangView.jsx, /src/index.css[22m
+[2m9:15:10 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/pages/HangView.jsx[22m Could not Fast Refresh (export removed)
+[2m9:15:10 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx[22m
+[2m9:15:17 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/HangView.jsx, /src/index.css[22m
+[2m9:15:17 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/pages/HangView.jsx[22m Could not Fast Refresh (new export)
+[2m9:15:17 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx[22m
+[2m9:15:34 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m9:15:40 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m9:21:18 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/SettingsModal.jsx, /src/index.css[22m
+[2m9:21:23 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m9:21:52 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m9:22:04 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m9:22:13 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m9:22:20 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m9:22:31 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m9:22:45 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m9:23:18 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m9:23:29 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m9:25:04 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m9:25:04 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+
+[31m[PARSE_ERROR] [0mExpected a semicolon or an implicit semicolon after a statement, but found none
+    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m src/pages/ClassifiedAdmin.jsx:37:18 [38;5;246m][0m
+    [38;5;246m│[0m
+ [38;5;246m37 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m}[0m[38;5;249m [0m[38;5;249mf[0m[38;5;249mo[0m[38;5;249mn[0m[38;5;249mt[0m[38;5;249mF[0m[38;5;249mi[0m[38;5;249mn[0m[38;5;249ma[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249my[0m[38;5;249m [0m[38;5;249m{[0m
+ [38;5;240m   │[0m                  │ 
+ [38;5;240m   │[0m                  ╰─ 
+ [38;5;240m   │[0m 
+ [38;5;240m   │[0m [38;5;115mHelp[0m: Try inserting a semicolon here
+[38;5;246m────╯[0m
+[39m
+  Plugin: [35mvite:oxc[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m
+      at transformWithOxc (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4090:19)
+      at TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4161:26)
+      at EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:51)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m9:25:04 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+
+[31m[PARSE_ERROR] [0mExpected a semicolon or an implicit semicolon after a statement, but found none
+    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m src/pages/ClassifiedAdmin.jsx:37:18 [38;5;246m][0m
+    [38;5;246m│[0m
+ [38;5;246m37 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m}[0m[38;5;249m [0m[38;5;249mf[0m[38;5;249mo[0m[38;5;249mn[0m[38;5;249mt[0m[38;5;249mF[0m[38;5;249mi[0m[38;5;249mn[0m[38;5;249ma[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249my[0m[38;5;249m [0m[38;5;249m{[0m
+ [38;5;240m   │[0m                  │ 
+ [38;5;240m   │[0m                  ╰─ 
+ [38;5;240m   │[0m 
+ [38;5;240m   │[0m [38;5;115mHelp[0m: Try inserting a semicolon here
+[38;5;246m────╯[0m
+[39m
+  Plugin: [35mvite:oxc[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m
+      at transformWithOxc (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4090:19)
+      at TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4161:26)
+      at EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:51)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m9:25:11 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m9:25:25 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m9:25:28 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m9:25:28 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Failed to resolve import "./supabaseClient" from "src/pages/ClassifiedAdmin.jsx". Does the file exist?[39m
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m:2:25
+[33m  1  |  import React, { useState, useEffect } from "react";
+  2  |  import { supabase } from "./supabaseClient";
+     |                            ^
+  3  |  import { Flag, CheckCircle, XCircle, Clock, Loader2, AlertTriangle, User } from "lucide-react";
+  4  |  var _jsxFileName = "C:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx";[39m
+      at TransformPluginContext._formatLog (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31011:39)
+      at TransformPluginContext.error (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31008:14)
+      at normalizeUrl (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27957:18)
+      at async file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:28025:30
+      at async Promise.all (index 1)
+      at async TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27993:4)
+      at async EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:14)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m9:25:28 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Failed to resolve import "./supabaseClient" from "src/pages/ClassifiedAdmin.jsx". Does the file exist?[39m
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m:2:25
+[33m  1  |  import React, { useState, useEffect } from "react";
+  2  |  import { supabase } from "./supabaseClient";
+     |                            ^
+  3  |  import { Flag, CheckCircle, XCircle, Clock, Loader2, AlertTriangle, User } from "lucide-react";
+  4  |  var _jsxFileName = "C:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx";[39m
+      at TransformPluginContext._formatLog (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31011:39)
+      at TransformPluginContext.error (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:31008:14)
+      at normalizeUrl (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27957:18)
+      at async file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:28025:30
+      at async Promise.all (index 1)
+      at async TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:27993:4)
+      at async EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:14)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m9:25:28 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Failed to resolve import "./supabaseClient" from "src/pages/ClassifiedAdmin.jsx". Does the file exist?
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m:2:25
+[33m  1  |  import React, { useState, useEffect } from "react";
+  2  |  import { supabase } from "./supabaseClient";
+     |                            ^
+  3  |  import { Flag, CheckCircle, XCircle, Clock, Loader2, AlertTriangle, User } from "lucide-react";
+  4  |  var _jsxFileName = "C:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx";[39m
+[2m9:25:28 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Failed to resolve import "./supabaseClient" from "src/pages/ClassifiedAdmin.jsx". Does the file exist?
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m:2:25
+[33m  1  |  import React, { useState, useEffect } from "react";
+  2  |  import { supabase } from "./supabaseClient";
+     |                            ^
+  3  |  import { Flag, CheckCircle, XCircle, Clock, Loader2, AlertTriangle, User } from "lucide-react";
+  4  |  var _jsxFileName = "C:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx";[39m
+[2m9:25:28 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Failed to resolve import "./supabaseClient" from "src/pages/ClassifiedAdmin.jsx". Does the file exist?
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m:2:25
+[33m  1  |  import React, { useState, useEffect } from "react";
+  2  |  import { supabase } from "./supabaseClient";
+     |                            ^
+  3  |  import { Flag, CheckCircle, XCircle, Clock, Loader2, AlertTriangle, User } from "lucide-react";
+  4  |  var _jsxFileName = "C:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx";[39m
+[2m9:25:28 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Failed to resolve import "./supabaseClient" from "src/pages/ClassifiedAdmin.jsx". Does the file exist?
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m:2:25
+[33m  1  |  import React, { useState, useEffect } from "react";
+  2  |  import { supabase } from "./supabaseClient";
+     |                            ^
+  3  |  import { Flag, CheckCircle, XCircle, Clock, Loader2, AlertTriangle, User } from "lucide-react";
+  4  |  var _jsxFileName = "C:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx";[39m
+[2m9:25:28 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Failed to resolve import "./supabaseClient" from "src/pages/ClassifiedAdmin.jsx". Does the file exist?
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m:2:25
+[33m  1  |  import React, { useState, useEffect } from "react";
+  2  |  import { supabase } from "./supabaseClient";
+     |                            ^
+  3  |  import { Flag, CheckCircle, XCircle, Clock, Loader2, AlertTriangle, User } from "lucide-react";
+  4  |  var _jsxFileName = "C:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx";[39m
+[2m9:25:28 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Failed to resolve import "./supabaseClient" from "src/pages/ClassifiedAdmin.jsx". Does the file exist?
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m:2:25
+[33m  1  |  import React, { useState, useEffect } from "react";
+  2  |  import { supabase } from "./supabaseClient";
+     |                            ^
+  3  |  import { Flag, CheckCircle, XCircle, Clock, Loader2, AlertTriangle, User } from "lucide-react";
+  4  |  var _jsxFileName = "C:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx";[39m
+[2m9:25:28 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Failed to resolve import "./supabaseClient" from "src/pages/ClassifiedAdmin.jsx". Does the file exist?
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m:2:25
+[33m  1  |  import React, { useState, useEffect } from "react";
+  2  |  import { supabase } from "./supabaseClient";
+     |                            ^
+  3  |  import { Flag, CheckCircle, XCircle, Clock, Loader2, AlertTriangle, User } from "lucide-react";
+  4  |  var _jsxFileName = "C:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx";[39m
+[2m9:25:28 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Failed to resolve import "./supabaseClient" from "src/pages/ClassifiedAdmin.jsx". Does the file exist?
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m:2:25
+[33m  1  |  import React, { useState, useEffect } from "react";
+  2  |  import { supabase } from "./supabaseClient";
+     |                            ^
+  3  |  import { Flag, CheckCircle, XCircle, Clock, Loader2, AlertTriangle, User } from "lucide-react";
+  4  |  var _jsxFileName = "C:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx";[39m
+[2m9:25:33 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m9:27:26 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m9:36:59 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m9:40:23 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m9:49:06 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m9:49:21 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m9:50:16 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m9:51:21 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m9:57:20 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m10:00:59 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m10:04:45 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m10:06:10 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m10:06:13 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m10:06:14 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m10:06:25 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m10:06:26 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m10:06:30 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m10:06:35 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Explore.jsx, /src/index.css[22m
+[2m10:07:38 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m10:08:50 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m10:08:58 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m10:08:58 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+
+[31m[PARSE_ERROR] [0mExpected a semicolon or an implicit semicolon after a statement, but found none
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m src/pages/DirectMessages.jsx:1:8 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m [38;5;249mذ[0m[38;5;249mi[0m[38;5;249mm[0m[38;5;249mp[0m[38;5;249mo[0m[38;5;249mr[0m[38;5;249mt[0m[38;5;249m [0m[38;5;249mR[0m[38;5;249me[0m[38;5;249ma[0m[38;5;249mc[0m[38;5;249mt[0m[38;5;249m [0m[38;5;249mf[0m[38;5;249mr[0m[38;5;249mo[0m[38;5;249mm[0m[38;5;249m [0m[38;5;249m'[0m[38;5;249mr[0m[38;5;249me[0m[38;5;249ma[0m[38;5;249mc[0m[38;5;249mt[0m[38;5;249m'[0m[38;5;249m;[0m
+ [38;5;240m  │[0m        │ 
+ [38;5;240m  │[0m        ╰─ 
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: Try inserting a semicolon here
+[38;5;246m───╯[0m
+[39m
+  Plugin: [35mvite:oxc[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/DirectMessages.jsx[39m
+      at transformWithOxc (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4090:19)
+      at TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4161:26)
+      at EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:51)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m10:08:58 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+
+[31m[PARSE_ERROR] [0mExpected a semicolon or an implicit semicolon after a statement, but found none
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m src/pages/DirectMessages.jsx:1:8 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m [38;5;249mذ[0m[38;5;249mi[0m[38;5;249mm[0m[38;5;249mp[0m[38;5;249mo[0m[38;5;249mr[0m[38;5;249mt[0m[38;5;249m [0m[38;5;249mR[0m[38;5;249me[0m[38;5;249ma[0m[38;5;249mc[0m[38;5;249mt[0m[38;5;249m [0m[38;5;249mf[0m[38;5;249mr[0m[38;5;249mo[0m[38;5;249mm[0m[38;5;249m [0m[38;5;249m'[0m[38;5;249mr[0m[38;5;249me[0m[38;5;249ma[0m[38;5;249mc[0m[38;5;249mt[0m[38;5;249m'[0m[38;5;249m;[0m
+ [38;5;240m  │[0m        │ 
+ [38;5;240m  │[0m        ╰─ 
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: Try inserting a semicolon here
+[38;5;246m───╯[0m
+[39m
+  Plugin: [35mvite:oxc[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/DirectMessages.jsx[39m
+      at transformWithOxc (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4090:19)
+      at TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4161:26)
+      at EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:51)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m10:09:01 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m10:13:48 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m10:22:13 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m10:22:17 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m10:25:42 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m10:41:50 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m10:41:53 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m10:41:53 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+
+[31m[PARSE_ERROR] [0mIdentifier `isPenaltyActive` has already been declared
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m src/pages/DirectMessages.jsx:2:10 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m2 │[0m [38;5;249mi[0m[38;5;249mm[0m[38;5;249mp[0m[38;5;249mo[0m[38;5;249mr[0m[38;5;249mt[0m[38;5;249m [0m[38;5;249m{[0m[38;5;249m [0misPenaltyActive[38;5;249m [0m[38;5;249m}[0m[38;5;249m [0m[38;5;249mf[0m[38;5;249mr[0m[38;5;249mo[0m[38;5;249mm[0m[38;5;249m [0m[38;5;249m'[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249m/[0m[38;5;249mu[0m[38;5;249mt[0m[38;5;249mi[0m[38;5;249ml[0m[38;5;249ms[0m[38;5;249m/[0m[38;5;249mp[0m[38;5;249me[0m[38;5;249mn[0m[38;5;249ma[0m[38;5;249ml[0m[38;5;249mt[0m[38;5;249my[0m[38;5;249mU[0m[38;5;249mt[0m[38;5;249mi[0m[38;5;249ml[0m[38;5;249ms[0m[38;5;249m'[0m[38;5;249m;[0m
+ [38;5;240m  │[0m          ───────┬───────  
+ [38;5;240m  │[0m                 ╰───────── `isPenaltyActive` has already been declared here
+ [38;5;240m  │[0m 
+ [38;5;246m5 │[0m [38;5;249mi[0m[38;5;249mm[0m[38;5;249mp[0m[38;5;249mo[0m[38;5;249mr[0m[38;5;249mt[0m[38;5;249m [0m[38;5;249m{[0m[38;5;249m [0misPenaltyActive[38;5;249m [0m[38;5;249m}[0m[38;5;249m [0m[38;5;249mf[0m[38;5;249mr[0m[38;5;249mo[0m[38;5;249mm[0m[38;5;249m [0m[38;5;249m'[0m[38;5;249m.[0m[38;5;249m/[0m[38;5;249mu[0m[38;5;249mt[0m[38;5;249mi[0m[38;5;249ml[0m[38;5;249ms[0m[38;5;249m/[0m[38;5;249mp[0m[38;5;249me[0m[38;5;249mn[0m[38;5;249ma[0m[38;5;249ml[0m[38;5;249mt[0m[38;5;249my[0m[38;5;249mU[0m[38;5;249mt[0m[38;5;249mi[0m[38;5;249ml[0m[38;5;249ms[0m[38;5;249m'[0m[38;5;249m;[0m
+ [38;5;240m  │[0m          ───────┬───────  
+ [38;5;240m  │[0m                 ╰───────── It can not be redeclared here
+[38;5;246m───╯[0m
+[39m
+  Plugin: [35mvite:oxc[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/DirectMessages.jsx[39m
+      at transformWithOxc (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4090:19)
+      at TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4161:26)
+      at EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:51)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m10:41:53 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+
+[31m[PARSE_ERROR] [0mIdentifier `isPenaltyActive` has already been declared
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m src/pages/DirectMessages.jsx:2:10 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m2 │[0m [38;5;249mi[0m[38;5;249mm[0m[38;5;249mp[0m[38;5;249mo[0m[38;5;249mr[0m[38;5;249mt[0m[38;5;249m [0m[38;5;249m{[0m[38;5;249m [0misPenaltyActive[38;5;249m [0m[38;5;249m}[0m[38;5;249m [0m[38;5;249mf[0m[38;5;249mr[0m[38;5;249mo[0m[38;5;249mm[0m[38;5;249m [0m[38;5;249m'[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249m/[0m[38;5;249mu[0m[38;5;249mt[0m[38;5;249mi[0m[38;5;249ml[0m[38;5;249ms[0m[38;5;249m/[0m[38;5;249mp[0m[38;5;249me[0m[38;5;249mn[0m[38;5;249ma[0m[38;5;249ml[0m[38;5;249mt[0m[38;5;249my[0m[38;5;249mU[0m[38;5;249mt[0m[38;5;249mi[0m[38;5;249ml[0m[38;5;249ms[0m[38;5;249m'[0m[38;5;249m;[0m
+ [38;5;240m  │[0m          ───────┬───────  
+ [38;5;240m  │[0m                 ╰───────── `isPenaltyActive` has already been declared here
+ [38;5;240m  │[0m 
+ [38;5;246m5 │[0m [38;5;249mi[0m[38;5;249mm[0m[38;5;249mp[0m[38;5;249mo[0m[38;5;249mr[0m[38;5;249mt[0m[38;5;249m [0m[38;5;249m{[0m[38;5;249m [0misPenaltyActive[38;5;249m [0m[38;5;249m}[0m[38;5;249m [0m[38;5;249mf[0m[38;5;249mr[0m[38;5;249mo[0m[38;5;249mm[0m[38;5;249m [0m[38;5;249m'[0m[38;5;249m.[0m[38;5;249m/[0m[38;5;249mu[0m[38;5;249mt[0m[38;5;249mi[0m[38;5;249ml[0m[38;5;249ms[0m[38;5;249m/[0m[38;5;249mp[0m[38;5;249me[0m[38;5;249mn[0m[38;5;249ma[0m[38;5;249ml[0m[38;5;249mt[0m[38;5;249my[0m[38;5;249mU[0m[38;5;249mt[0m[38;5;249mi[0m[38;5;249ml[0m[38;5;249ms[0m[38;5;249m'[0m[38;5;249m;[0m
+ [38;5;240m  │[0m          ───────┬───────  
+ [38;5;240m  │[0m                 ╰───────── It can not be redeclared here
+[38;5;246m───╯[0m
+[39m
+  Plugin: [35mvite:oxc[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/DirectMessages.jsx[39m
+      at transformWithOxc (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4090:19)
+      at TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4161:26)
+      at EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:51)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+[2m10:42:01 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m10:42:03 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m10:43:21 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m10:46:38 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/DirectMessages.jsx, /src/index.css[22m
+[2m12:15:27 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m12:15:27 AM[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+
+[31m[PARSE_ERROR] [0mExpected a semicolon or an implicit semicolon after a statement, but found none
+    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m src/pages/ClassifiedAdmin.jsx:46:18 [38;5;246m][0m
+    [38;5;246m│[0m
+ [38;5;246m46 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m}[0m[38;5;249m [0m[38;5;249mf[0m[38;5;249mo[0m[38;5;249mn[0m[38;5;249mt[0m[38;5;249mF[0m[38;5;249mi[0m[38;5;249mn[0m[38;5;249ma[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249my[0m[38;5;249m [0m[38;5;249m{[0m
+ [38;5;240m   │[0m                  │ 
+ [38;5;240m   │[0m                  ╰─ 
+ [38;5;240m   │[0m 
+ [38;5;240m   │[0m [38;5;115mHelp[0m: Try inserting a semicolon here
+[38;5;246m────╯[0m
+[39m
+  Plugin: [35mvite:oxc[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m
+      at transformWithOxc (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4090:19)
+      at TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4161:26)
+      at EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:51)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+      at async viteTransformMiddleware (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:25092:20)
+[2m12:15:44 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Transform failed with 1 error:
+
+[31m[PARSE_ERROR] [0mExpected a semicolon or an implicit semicolon after a statement, but found none
+    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m src/pages/ClassifiedAdmin.jsx:46:18 [38;5;246m][0m
+    [38;5;246m│[0m
+ [38;5;246m46 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m}[0m[38;5;249m [0m[38;5;249mf[0m[38;5;249mo[0m[38;5;249mn[0m[38;5;249mt[0m[38;5;249mF[0m[38;5;249mi[0m[38;5;249mn[0m[38;5;249ma[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249my[0m[38;5;249m [0m[38;5;249m{[0m
+ [38;5;240m   │[0m                  │ 
+ [38;5;240m   │[0m                  ╰─ 
+ [38;5;240m   │[0m 
+ [38;5;240m   │[0m [38;5;115mHelp[0m: Try inserting a semicolon here
+[38;5;246m────╯[0m
+
+  Plugin: [35mvite:oxc[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m
+[2m12:15:45 AM[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+
+[31m[PARSE_ERROR] [0mExpected a semicolon or an implicit semicolon after a statement, but found none
+    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m src/pages/ClassifiedAdmin.jsx:46:18 [38;5;246m][0m
+    [38;5;246m│[0m
+ [38;5;246m46 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m}[0m[38;5;249m [0m[38;5;249mf[0m[38;5;249mo[0m[38;5;249mn[0m[38;5;249mt[0m[38;5;249mF[0m[38;5;249mi[0m[38;5;249mn[0m[38;5;249ma[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249my[0m[38;5;249m [0m[38;5;249m{[0m
+ [38;5;240m   │[0m                  │ 
+ [38;5;240m   │[0m                  ╰─ 
+ [38;5;240m   │[0m 
+ [38;5;240m   │[0m [38;5;115mHelp[0m: Try inserting a semicolon here
+[38;5;246m────╯[0m
+[39m
+  Plugin: [35mvite:oxc[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m
+      at transformWithOxc (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4090:19)
+      at TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4161:26)
+      at EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:51)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+      at async viteTransformMiddleware (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:25092:20)
+[2m12:16:35 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m12:16:35 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: Transform failed with 1 error:
+
+[31m[PARSE_ERROR] [0mExpected a semicolon or an implicit semicolon after a statement, but found none
+    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m src/pages/ClassifiedAdmin.jsx:46:14 [38;5;246m][0m
+    [38;5;246m│[0m
+ [38;5;246m46 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m}[0m[38;5;249m [0m[38;5;249mF[0m[38;5;249mi[0m[38;5;249mn[0m[38;5;249ma[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249my[0m[38;5;249m [0m[38;5;249m{[0m
+ [38;5;240m   │[0m              │ 
+ [38;5;240m   │[0m              ╰─ 
+ [38;5;240m   │[0m 
+ [38;5;240m   │[0m [38;5;115mHelp[0m: Try inserting a semicolon here
+[38;5;246m────╯[0m
+
+  Plugin: [35mvite:oxc[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m
+[2m12:16:35 AM[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+
+[31m[PARSE_ERROR] [0mExpected a semicolon or an implicit semicolon after a statement, but found none
+    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m src/pages/ClassifiedAdmin.jsx:46:14 [38;5;246m][0m
+    [38;5;246m│[0m
+ [38;5;246m46 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m}[0m[38;5;249m [0m[38;5;249mF[0m[38;5;249mi[0m[38;5;249mn[0m[38;5;249ma[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249my[0m[38;5;249m [0m[38;5;249m{[0m
+ [38;5;240m   │[0m              │ 
+ [38;5;240m   │[0m              ╰─ 
+ [38;5;240m   │[0m 
+ [38;5;240m   │[0m [38;5;115mHelp[0m: Try inserting a semicolon here
+[38;5;246m────╯[0m
+[39m
+  Plugin: [35mvite:oxc[39m
+  File: [36mC:/Users/aldawlia/hangin-app/src/pages/ClassifiedAdmin.jsx[39m
+      at transformWithOxc (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4090:19)
+      at TransformPluginContext.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:4161:26)
+      at EnvironmentPluginContainer.transform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:30796:51)
+      at async loadAndTransform (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:20594:26)
+      at async viteTransformMiddleware (file:///C:/Users/aldawlia/hangin-app/node_modules/vite/dist/node/chunks/node.js:25092:20)
+[2m12:16:40 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
+[2m12:16:52 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/ClassifiedAdmin.jsx, /src/index.css[22m
