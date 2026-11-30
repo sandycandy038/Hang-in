@@ -1,12 +1,12 @@
 ﻿import { supabase } from '../supabaseClient';
 
 const MAX_TELEGRAM_DOWNLOAD_BYTES = 20 * 1024 * 1024;
-const ALLOWED_MEDIA_TYPES = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/i;
+const ALLOWED_MEDIA_TYPES = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime)|audio\/(mpeg|mp4|ogg|wav|x-wav|aac|webm|flac))$/i;
 
 export async function uploadToTelegram(file, { name } = {}) {
   if (!file) throw new Error('Choose a file to upload.');
   if (!ALLOWED_MEDIA_TYPES.test(file.type || '')) {
-    throw new Error('Only JPG, PNG, WEBP, GIF, MP4, WEBM, and MOV files are supported.');
+    throw new Error('Supported files: JPG, PNG, WEBP, GIF, MP4, WEBM, MOV, MP3, M4A, OGG, WAV, AAC, and FLAC.');
   }
   if (file.size > MAX_TELEGRAM_DOWNLOAD_BYTES) {
     throw new Error('This file is over Telegram’s 20 MB display limit.');

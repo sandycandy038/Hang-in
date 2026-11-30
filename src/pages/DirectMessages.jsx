@@ -13,6 +13,7 @@ import { AVATAR_SHOP } from '../data/avatarShop';
 
 import {
   MessageSquare,
+  Users,
   Search,
   Phone,
   Video,
@@ -389,7 +390,7 @@ function UserProfileModal({ isOpen, onClose, targetUser, currentUser, onOpenDM, 
 // ==========================================
 // 2. المكون الرئيسي: DirectMessages
 // ==========================================
-export default function DirectMessages({ user, onOpenStories }) {
+export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
   const navigate = useNavigate();
   const [usersList, setUsersList] = useState([]);
   const [activePartner, setActivePartner] = useState(null);
@@ -1097,12 +1098,13 @@ export default function DirectMessages({ user, onOpenStories }) {
           <div className="p-4 border-b border-white/10 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-extrabold">Direct Messages</h2>
-              <button
+              <div className="flex items-center gap-2"><button type="button" onClick={onOpenGroups} title="Group conversations" className="p-2.5 rounded-2xl border border-fuchsia-300/15 bg-fuchsia-300/[0.07] transition-all flex items-center justify-center hover:bg-fuchsia-300/15 shadow-sm"><Users className="w-4 h-4 text-fuchsia-200" /></button><button
                 onClick={() => setIsAddFriendOpen(true)}
+                title="Add friend"
                 className="p-2.5 rounded-2xl border border-white/10 bg-white/5 transition-all flex items-center justify-center hover:bg-white/10 shadow-sm"
               >
                 <UserPlus className="w-4 h-4 text-indigo-400" />
-              </button>
+              </button></div>
             </div>
 
             <div className="relative">

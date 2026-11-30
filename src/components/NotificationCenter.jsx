@@ -11,6 +11,7 @@ export default function NotificationCenter({ userId }) {
   const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [penaltyNotice, setPenaltyNotice] = useState(null);
   const unreadCount = useMemo(() => notifications.filter((item) => !item.read_at).length, [notifications]);
 
   useEffect(() => {
@@ -28,7 +29,11 @@ export default function NotificationCenter({ userId }) {
       .limit(50)
       .then(({ data, error }) => {
         if (!active) return;
-        if (!error) setNotifications(data || []);
+        if (!error) {
+          const rows = data || [];
+          setNotifications(rows);
+          setPenaltyNotice(rows.find((item) => item.kind === 'penalty' && !item.read_at) || null);
+        }
         setLoading(false);
       });
 
@@ -37,6 +42,7 @@ export default function NotificationCenter({ userId }) {
         event: 'INSERT', schema: 'public', table: 'site_notifications', filter: 'user_id=eq.' + userId,
       }, ({ new: notification }) => {
         setNotifications((current) => [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 50));
+        if (notification.kind === 'penalty') setPenaltyNotice(notification);
         if (document.visibilityState !== 'visible' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
           try {
             new Notification(notification.title, {
@@ -72,7 +78,17 @@ export default function NotificationCenter({ userId }) {
       setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, read_at: now } : item));
     }
     setOpen(false);
+    if (notification.kind === 'penalty') { setPenaltyNotice(notification); return; }
     navigate(notification.href || '/');
+  };
+
+  const dismissPenaltyNotice = async () => {
+    if (penaltyNotice && !penaltyNotice.read_at) {
+      const now = new Date().toISOString();
+      await supabase.from('site_notifications').update({ read_at: now }).eq('id', penaltyNotice.id).eq('user_id', userId);
+      setNotifications((current) => current.map((item) => item.id === penaltyNotice.id ? { ...item, read_at: now } : item));
+    }
+    setPenaltyNotice(null);
   };
 
   if (!userId) return null;
@@ -97,6 +113,7 @@ export default function NotificationCenter({ userId }) {
           </button>)}
         </div>
       </section>}
+      {penaltyNotice && <div className="fixed inset-0 z-[250] grid place-items-center bg-black/75 p-4 backdrop-blur-md" role="alertdialog" aria-modal="true" aria-labelledby="penalty-notice-title"><section className="w-full max-w-md overflow-hidden rounded-3xl border border-rose-300/20 bg-[#171820] shadow-2xl"><header className="border-b border-white/10 bg-gradient-to-r from-rose-500/20 to-transparent p-5"><p className="text-[10px] font-black uppercase tracking-[.18em] text-rose-200">Account moderation</p><h2 id="penalty-notice-title" className="mt-2 text-lg font-black text-white">{penaltyNotice.title}</h2></header><div className="space-y-4 p-5"><div><p className="text-[10px] font-bold uppercase text-slate-500">Action</p><p className="mt-1 text-sm font-bold text-slate-100">{penaltyNotice.metadata?.penalty_type?.replaceAll('_', ' ') || penaltyNotice.body}</p></div><div><p className="text-[10px] font-bold uppercase text-slate-500">Reason</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-200">{penaltyNotice.metadata?.reason || 'Policy violation'}</p></div><div className="rounded-xl border border-white/10 bg-white/[0.035] p-3"><p className="text-[10px] font-bold uppercase text-slate-500">Message from moderation</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-200">{penaltyNotice.metadata?.admin_message || 'No additional message'}</p><p className="mt-2 text-[10px] text-slate-500">{penaltyNotice.metadata?.admin_name ? `From ${penaltyNotice.metadata.admin_name}` : ''}{penaltyNotice.metadata?.expires_at ? ` · Until ${new Date(penaltyNotice.metadata.expires_at).toLocaleString()}` : penaltyNotice.metadata?.penalty_type === 'perm_ban' ? ' · Permanent' : ''}</p></div><button type="button" onClick={dismissPenaltyNotice} className="w-full rounded-xl bg-rose-500 px-4 py-3 text-xs font-black text-white hover:bg-rose-400">I understand</button></div></section></div>}
     </div>
   );
 }

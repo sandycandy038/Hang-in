@@ -21,6 +21,7 @@ export default function ClassifiedAdmin({ userProfile }) {
   const [penaltyDurationHours, setPenaltyDurationHours] = useState(720); // Default 1 Month (720 hrs)
   const [activeReportId, setActiveReportId] = useState(null);
   const [submittingPenalty, setSubmittingPenalty] = useState(false);
+  const [penaltyAdminMessage, setPenaltyAdminMessage] = useState('');
 
   const handleSaveAdminMessage = async (report) => {
     const { error } = await supabase.from('classified_reports').update({ admin_message: report.admin_message || null }).eq('id', report.id);
@@ -134,6 +135,7 @@ export default function ClassifiedAdmin({ userProfile }) {
   const handleClosePenaltyModal = () => {
     setPenaltyModalUser(null);
     setActiveReportId(null);
+    setPenaltyAdminMessage('');
   };
 
   // Reject Report Directly
@@ -191,6 +193,7 @@ export default function ClassifiedAdmin({ userProfile }) {
         p_user_id: penaltyModalUser.id,
         p_penalty_type: selectedPenaltyType,
         p_duration_hours: Number(penaltyDurationHours),
+        p_admin_message: penaltyAdminMessage.trim(),
       });
       if (error) throw error;
 
@@ -586,6 +589,8 @@ export default function ClassifiedAdmin({ userProfile }) {
                   </select>
                 </div>
               )}
+
+              <label className="block space-y-1.5"><span className="text-xs font-bold text-white/70">Message shown to the affected user</span><textarea value={penaltyAdminMessage} onChange={(e) => setPenaltyAdminMessage(e.target.value)} maxLength={500} rows={3} placeholder="Explain this moderation action to the user…" className="w-full resize-y rounded-xl border border-white/10 bg-[#0f0f15] p-3 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-rose-400/50" /></label>
 
               <button
                 type="submit"

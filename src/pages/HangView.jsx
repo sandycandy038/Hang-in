@@ -7,6 +7,7 @@ import ProfileAvatar from '../components/ProfileAvatar';
 import EmojiText from '../components/EmojiText';
 import EmojiPicker from '../components/EmojiPicker';
 import ServerBotsPanel from '../components/ServerBotsPanel';
+import { isWebsiteOwner } from '../utils/roles';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { uploadToTelegram } from '../lib/telegramMedia';
 import { 
@@ -228,7 +229,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
   const canViewChannels = hasPermission('VIEW_CHANNELS');
   const canSendMessages = hasPermission('SEND_MESSAGES');
   const canManageBots = hang?.owner_id === user?.id || memberRole === 'Admin' || activeRolePermissions.ADMINISTRATOR || activeRolePermissions.ADD_BOTS;
-  const canAccessSettings = canManageServer || canManageChannels || canManageRoles || canManageExpressions || canManageMembers || hasPermission('CREATE_INVITE') || hasPermission('VIEW_AUDIT_LOG') || canManageBots || userProfile?.role === 'Owner';
+  const canAccessSettings = canManageServer || canManageChannels || canManageRoles || canManageExpressions || canManageMembers || hasPermission('CREATE_INVITE') || hasPermission('VIEW_AUDIT_LOG') || canManageBots || isWebsiteOwner(userProfile?.role);
   const canBypassChannelLock = isAdmin || activeRolePermissions.ADMINISTRATOR;
   const settingsTabs = [
     ...(canManageServer ? ['overview', 'safety'] : []),
@@ -236,7 +237,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     ...(canManageRoles ? ['roles'] : []),
     ...(canManageExpressions ? ['expressions'] : []),
     ...(canManageMembers ? ['members'] : []),
-    ...(canManageBots || userProfile?.role === 'Owner' ? ['bots'] : []),
+    ...(canManageBots || isWebsiteOwner(userProfile?.role) ? ['bots'] : []),
     ...(hasPermission('CREATE_INVITE') ? ['invites'] : []),
     ...(hasPermission('VIEW_AUDIT_LOG') || canManageServer ? ['audit'] : []),
   ];
@@ -820,20 +821,10 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     if (disallowed.length) return alert('A role manager cannot grant permissions they do not have.');
 
     try {
-      const { data, error } = await supabase
-        .from('hang_roles')
-        .insert([{
-          hang_id: hangId,
-          name: newRoleName,
-          color: newRoleColor,
-          emoji: newRoleEmoji,
-          permissions: selectedRolePermissions
-        }])
-        .select()
-        .single();
-
+      const { data: roleId, error } = await supabase.rpc('manage_hang_role', { p_action: 'create', p_hang_id: hangId, p_name: newRoleName.trim(), p_color: newRoleColor, p_emoji: newRoleEmoji, p_permissions: selectedRolePermissions });
       if (error) throw error;
-
+      const { data, error: fetchError } = await supabase.from('hang_roles').select('*').eq('id', roleId).single();
+      if (fetchError) throw fetchError;
       setRoles((prev) => [...prev, data]);
       await writeAuditLog('role_created', 'role', data.id, { name: data.name });
       setNewRoleName('');
@@ -857,7 +848,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     if (!canManageRoles) return alert('You do not have permission to assign roles.');
     if (role !== 'Member' && !roles.some((item) => item.name === role)) return alert('Choose a role that exists in this server.');
     if (!isAdmin && ['Owner', 'Admin', 'Moderator'].includes(role)) return alert('Only a server owner or administrator can assign a protected role.');
-    const { error } = await supabase.from('hang_members').update({ role }).eq('hang_id', hangId).eq('user_id', memberId);
+    const { error } = await supabase.rpc('manage_hang_role', { p_action: 'assign', p_hang_id: hangId, p_target_user_id: memberId, p_role_name: role });
     if (error) { alert(`تعذر تحديث الرتبة: ${error.message}`); return; }
     setMembersList((items) => items.map((item) => item.id === memberId ? { ...item, role } : item));
     await writeAuditLog('member_role_changed', 'member', memberId, { role });
@@ -865,7 +856,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
 
   const handleRoleColor = async (role, color) => {
     if (!canManageRoles) return alert('You do not have permission to edit roles.');
-    const { error } = await supabase.from('hang_roles').update({ color }).eq('id', role.id);
+    const { error } = await supabase.rpc('manage_hang_role', { p_action: 'update', p_hang_id: hangId, p_role_id: role.id, p_name: role.name, p_color: color, p_emoji: role.emoji, p_permissions: role.permissions || {} });
     if (error) { alert(`تعذر تغيير لون الرتبة: ${error.message}`); return; }
     setRoles((items) => items.map((item) => item.id === role.id ? { ...item, color } : item));
     await writeAuditLog('role_color_changed', 'role', role.id, { color });
@@ -880,7 +871,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     if (['owner', 'admin', 'moderator', 'member'].includes(newRoleName.trim().toLowerCase())) return alert('That role name is reserved.');
     if (roles.some((item) => item.id !== role.id && item.name.toLowerCase() === newRoleName.trim().toLowerCase())) return alert('A role with that name already exists.');
     const updates = { name: newRoleName.trim(), color: newRoleColor, emoji: newRoleEmoji || '🎭', permissions };
-    const { error } = await supabase.from('hang_roles').update(updates).eq('id', role.id).eq('hang_id', hangId);
+    const { error } = await supabase.rpc('manage_hang_role', { p_action: 'update', p_hang_id: hangId, p_role_id: role.id, p_name: updates.name, p_color: updates.color, p_emoji: updates.emoji, p_permissions: permissions });
     if (error) { alert(`تعذر حفظ الصلاحيات: ${error.message}`); return; }
     setRoles((items) => items.map((item) => item.id === role.id ? { ...item, ...updates } : item));
     await writeAuditLog('role_permissions_changed', 'role', role.id, { permissions });
@@ -891,9 +882,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
   const handleDeleteRole = async (role) => {
     if (!canManageRoles) return alert('You do not have permission to delete roles.');
     if (!window.confirm(`Delete the ${role.name} role? Members with this role will be reset to Member.`)) return;
-    const { error: memberError } = await supabase.from('hang_members').update({ role: 'Member' }).eq('hang_id', hangId).eq('role', role.name);
-    if (memberError) return alert(`Could not remove role from members: ${memberError.message}`);
-    const { error } = await supabase.from('hang_roles').delete().eq('hang_id', hangId).eq('id', role.id);
+    const { error } = await supabase.rpc('manage_hang_role', { p_action: 'delete', p_hang_id: hangId, p_role_id: role.id });
     if (error) return alert(`Could not delete role: ${error.message}`);
     setRoles((items) => items.filter((item) => item.id !== role.id));
     setMembersList((items) => items.map((item) => item.role === role.name ? { ...item, role: 'Member' } : item));
@@ -906,12 +895,8 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     if (member.id === hang?.owner_id) return alert('The server owner cannot be removed or banned.');
     if (!window.confirm(`${action === 'ban' ? 'Ban' : 'Kick'} ${member.username || 'this member'} from this server?`)) return;
     try {
-      if (action === 'ban') {
-        const { error } = await supabase.from('hang_bans').upsert({ hang_id: hangId, user_id: member.id, banned_by: user.id, reason: 'Banned by server moderation' }, { onConflict: 'hang_id,user_id' });
-        if (error) throw error;
-      }
-      const { error: removeError } = await supabase.from('hang_members').delete().eq('hang_id', hangId).eq('user_id', member.id);
-      if (removeError) throw removeError;
+      const { error } = await supabase.rpc('moderate_hang_member', { p_hang_id: hangId, p_target_user_id: member.id, p_action: action, p_reason: action === 'ban' ? 'Banned by server moderation' : null });
+      if (error) throw error;
       setMembersList((items) => items.filter((item) => item.id !== member.id));
       if (action === 'ban') setBannedMembersList((items) => [...items, { ...member, reason: 'Banned by server moderation', created_at: new Date().toISOString() }]);
       await writeAuditLog(action === 'ban' ? 'member_banned' : 'member_kicked', 'member', member.id, { username: member.username });
@@ -920,7 +905,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
 
   const handleUnbanMember = async (member) => {
     if (!hasPermission('BAN_MEMBERS')) return alert('Your role cannot unban members.');
-    const { error } = await supabase.from('hang_bans').delete().eq('hang_id', hangId).eq('user_id', member.id);
+    const { error } = await supabase.rpc('unban_hang_member', { p_hang_id: hangId, p_target_user_id: member.id });
     if (error) return alert(`Could not unban member: ${error.message}`);
     setBannedMembersList((items) => items.filter((item) => item.id !== member.id));
     await writeAuditLog('member_unbanned', 'member', member.id, { username: member.username });
@@ -947,7 +932,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     if (!canManageChannels) return alert('You do not have permission to manage channels.');
     const current = channel.allowed_roles || [];
     const allowed_roles = enabled ? [...new Set([...current, roleName])] : current.filter((name) => name !== roleName);
-    const { error } = await supabase.from('channels').update({ allowed_roles: allowed_roles.length ? allowed_roles : null }).eq('id', channel.id).eq('hang_id', hangId);
+    const { error } = await supabase.rpc('set_hang_channel_roles', { p_hang_id: hangId, p_channel_id: String(channel.id), p_allowed_roles: allowed_roles });
     if (error) { alert(`تعذر حفظ صلاحيات القناة: ${error.message}`); return; }
     setChannels((items) => items.map((item) => item.id === channel.id ? { ...item, allowed_roles: allowed_roles.length ? allowed_roles : null } : item));
     await writeAuditLog('channel_access_changed', 'channel', channel.id, { allowed_roles });
@@ -1101,6 +1086,24 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     await fetchMessages(targetChannel.id);
     setMessages((current) => current.some((message) => message.id === result.id) ? current : [...current, { ...result, profiles: result.profiles || {} }]);
     setTimeout(() => document.getElementById(`server-message-${result.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+  };
+
+  const openTicketFromPanel = async (botId) => {
+    if (!botId) return;
+    try {
+      const { data: channelId, error } = await supabase.rpc('open_hang_ticket', { p_hang_id: hangId, p_bot_id: botId });
+      if (error) throw error;
+      let ticketChannel = channels.find((channel) => String(channel.id) === String(channelId));
+      if (!ticketChannel) {
+        const { data, error: channelError } = await supabase.from('channels').select('*').eq('id', channelId).eq('hang_id', hangId).single();
+        if (channelError) throw channelError;
+        ticketChannel = data;
+        setChannels((items) => items.some((item) => item.id === data.id) ? items : [...items, data]);
+      }
+      setActiveChannel(ticketChannel);
+    } catch (error) {
+      alert(`Could not open ticket: ${error.message}`);
+    }
   };
 
   const toggleMessagePin = async (message) => {
@@ -1717,9 +1720,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
                         ) : (
                           <>
                           {msg.reply_to && <div className="mb-2 flex max-w-full items-center gap-2 border-l-2 border-[#4e5058] pl-3 text-xs text-[#b5bac1]"><Reply className="h-3 w-3 shrink-0 text-[#949ba4]" /><ProfileAvatar profile={{ id: msg.reply_to.user_id, username: msg.reply_to.username, avatar_url: msg.reply_to.avatar_url }} size={24} rounded="rounded-full" /><span className="shrink-0 font-semibold text-[#dbdee1]">{msg.reply_to.username}</span><span className="truncate">{msg.reply_to.content}</span></div>}
-                          <div className="text-sm leading-6 whitespace-pre-wrap break-words text-[#dbdee1]">
-                            {renderMessageContent(msg.content)}
-                          </div>
+                          {msg.content?.startsWith('[[HANGIN_TICKET_PANEL:') ? <div className="max-w-xl rounded-2xl border border-indigo-400/20 bg-gradient-to-br from-indigo-500/10 to-[#171923] p-5 shadow-lg shadow-black/20"><div className="flex items-start gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-400/15 text-xl">🎫</span><div><h3 className="text-sm font-black text-white">Support tickets</h3><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-300">{renderMessageContent(msg.content.split('\n').slice(1).join('\n') || 'Need help? Open a private support ticket below.')}</p></div></div><button type="button" onClick={() => openTicketFromPanel(msg.bot_id)} className="mt-4 rounded-xl bg-indigo-500 px-4 py-2.5 text-xs font-black text-white shadow-md shadow-indigo-950/40 transition hover:bg-indigo-400">Open Ticket</button></div> : <div className="text-sm leading-6 whitespace-pre-wrap break-words text-[#dbdee1]">{renderMessageContent(msg.content)}</div>}
                           </>
                         )}
                       </div>
@@ -1927,7 +1928,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
                 <div className="hidden sm:block text-right"><p className="text-xs font-bold text-slate-300">Server workspace</p><p className="text-[11px] text-slate-500 mt-1">Manage your community in one place</p></div>
               </header>
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-10 space-y-6">
-              {activeTab === 'bots' && (canManageBots || userProfile?.role === 'Owner') && <ServerBotsPanel hangId={hangId} hangName={hang?.name || 'Server'} channels={channels} roles={roles} currentUserId={user?.id} isAppOwner={userProfile?.role === 'Owner'} canManageBots={canManageBots} />}
+              {activeTab === 'bots' && (canManageBots || isWebsiteOwner(userProfile?.role)) && <ServerBotsPanel hangId={hangId} hangName={hang?.name || 'Server'} channels={channels} roles={roles} currentUserId={user?.id} isAppOwner={isWebsiteOwner(userProfile?.role)} canManageBots={canManageBots} />}
               {activeTab === 'overview' && canManageServer && (
                 <form onSubmit={handleSaveServerSettings} className="space-y-6">
                   <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"><h4 className="text-sm font-black text-white">Server profile</h4><p className="text-xs text-slate-400 mt-1">Current details are shown below. Select an image to preview it before saving.</p></div>

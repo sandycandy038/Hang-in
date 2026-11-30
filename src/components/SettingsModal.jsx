@@ -7,7 +7,7 @@ import { supabase } from '../supabaseClient';
 import { appAsset } from '../lib/appAsset';
 import { 
   X, User, Palette, Volume2, ShieldAlert, ShieldCheck, Globe2, BellRing,
-  CheckCircle2, Type, LogOut 
+  CheckCircle2, Type, LogOut, Users, Sparkles
 } from 'lucide-react';
 
 const PRIVACY_ITEMS = [
@@ -26,6 +26,7 @@ export default function SettingsModal({ isOpen, onClose, user, userProfile, onLo
   const [languageQuery, setLanguageQuery] = useState('');
   const [profileVisibility, setProfileVisibility] = useState(DEFAULT_PRIVACY);
   const [storyAudience, setStoryAudience] = useState('everyone');
+  const [groupInvitePrivacy, setGroupInvitePrivacy] = useState('everyone');
   const [privacySaving, setPrivacySaving] = useState(false);
   const [privacyMessage, setPrivacyMessage] = useState('');
   const [privacyError, setPrivacyError] = useState(false);
@@ -34,12 +35,13 @@ export default function SettingsModal({ isOpen, onClose, user, userProfile, onLo
   useEffect(() => {
     setProfileVisibility({ ...DEFAULT_PRIVACY, ...(userProfile?.social_links?.profile_visibility || {}) });
     setStoryAudience(userProfile?.social_links?.story_audience_default || 'everyone');
+    setGroupInvitePrivacy(userProfile?.social_links?.group_invite_privacy || 'everyone');
   }, [userProfile?.social_links]);
 
   const savePrivacy = async () => {
     if (!user?.id || privacySaving) return;
     setPrivacySaving(true); setPrivacyMessage(''); setPrivacyError(false);
-    const social_links = { ...(userProfile?.social_links || {}), profile_visibility: profileVisibility, story_audience_default: storyAudience };
+    const social_links = { ...(userProfile?.social_links || {}), profile_visibility: profileVisibility, story_audience_default: storyAudience, group_invite_privacy: groupInvitePrivacy };
     const { error } = await supabase.from('profiles').update({ social_links }).eq('id', user.id);
     if (error) { setPrivacyError(true); setPrivacyMessage(t('privacy_save_error', { error: error.message })); }
     else {
@@ -126,6 +128,13 @@ export default function SettingsModal({ isOpen, onClose, user, userProfile, onLo
                 }`}
               >
                 <ShieldCheck className="w-4 h-4" /> {t('privacy')}
+              </button>
+
+              <button
+                onClick={() => setActiveTab('whats_new')}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold transition-all ${activeTab === 'whats_new' ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'}`}
+              >
+                <Sparkles className="w-4 h-4" /> {t('whats_new')}
               </button>
 
               <button
@@ -251,6 +260,7 @@ export default function SettingsModal({ isOpen, onClose, user, userProfile, onLo
                   </span>
                 </div>
               </div>
+              <button type="button" onClick={onLogout} className="flex w-full items-center justify-between rounded-2xl border border-indigo-300/15 bg-indigo-300/[0.06] p-4 text-left transition hover:bg-indigo-300/[0.11]"><span><span className="block text-sm font-bold text-white">Switch account</span><span className="mt-1 block text-xs text-slate-400">Sign out and return to the sign-in screen to use another account.</span></span><LogOut className="h-4 w-4 shrink-0 text-indigo-200" /></button>
             </div>
           )}
 
@@ -278,12 +288,30 @@ export default function SettingsModal({ isOpen, onClose, user, userProfile, onLo
                   <option value="everyone">{t('everyone')}</option><option value="friends">{t('friends')}</option><option value="servers">{t('my_servers')}</option><option value="private">{t('only_me')}</option>
                 </select>
               </label>
+              <label className="block rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+                <span className="flex items-center gap-2 text-sm font-bold"><Users className="h-4 w-4 text-indigo-200" />{t('group_invites')}</span>
+                <span className="mt-1 block text-xs text-slate-400">{t('group_invites_help')}</span>
+                <select value={groupInvitePrivacy} onChange={(event) => setGroupInvitePrivacy(event.target.value)} className="mt-3 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white">
+                  <option value="everyone">{t('everyone')}</option><option value="friends">{t('friends')}</option><option value="no_one">{t('no_one')}</option>
+                </select>
+              </label>
               {privacyMessage && <p role="status" className={`text-sm ${privacyError ? 'text-rose-300' : 'text-emerald-300'}`}>{privacyMessage}</p>}
               <button onClick={savePrivacy} disabled={privacySaving || !user?.id} className="rounded-xl bg-indigo-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-400 disabled:opacity-50">
                 {privacySaving ? t('saving') : t('save_privacy')}
               </button>
             </div>
           )}
+
+          {activeTab === 'whats_new' && <section className="space-y-5">
+            <div><h3 className="flex items-center gap-2 text-xl font-black"><Sparkles className="h-5 w-5 text-indigo-200" />{t('whats_new')}</h3><p className="mt-1 text-xs text-slate-400">{t('whats_new_help')}</p></div>
+            <div className="space-y-3">
+              {[
+                ['group_invites_update', 'group_invites_update_help'],
+                ['profile_music_update', 'profile_music_update_help'],
+                ['music_widget_update', 'music_widget_update_help'],
+              ].map(([title, description], index) => <article key={title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-300/10 text-xs font-black text-indigo-100">0{index + 1}</span><div><h4 className="text-sm font-bold">{t(title)}</h4><p className="mt-1 text-xs leading-5 text-slate-400">{t(description)}</p></div></article>)}
+            </div>
+          </section>}
 
           {/* Sound and font settings */}
           {activeTab === 'sound' && (

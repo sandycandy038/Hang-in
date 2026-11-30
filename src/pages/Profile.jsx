@@ -3,7 +3,7 @@ import {
   Camera, Image as ImageIcon, Save, LogOut, Loader2,
   Edit3, Sparkles, Palette, X as CloseIcon, Gamepad2, CalendarDays, Check, Activity,
   ArrowUpRight, AtSign, CircleUserRound, WandSparkles,
-  Heart, Plus, Trash2, ListChecks, ImagePlus, GripVertical
+  Heart, Plus, Trash2, ListChecks, ImagePlus, GripVertical, Music2, Play, Pause, Volume2
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { playSound } from '../lib/soundEffects';
@@ -34,6 +34,7 @@ const PROFILE_WIDGETS = [
   { id: 'decorations', name: 'Decoration collection' },
   { id: 'status', name: 'Current status' },
   { id: 'game', name: 'Favorite game' },
+  { id: 'music', name: 'Music player' },
 ];
 const DEFAULT_PROFILE_WIDGETS = PROFILE_WIDGETS.map((widget) => widget.id);
 const DEFAULT_PROFILE_VISIBILITY = { socials: 'everyone', status: 'everyone', favorite_game: 'everyone', collection: 'everyone', mood: 'everyone' };
@@ -143,6 +144,13 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
   const [presenceStatus, setPresenceStatus] = useState('online');
   const [profileStickers, setProfileStickers] = useState([]);
   const [customWidgets, setCustomWidgets] = useState([]);
+  const [openProfileMusic, setOpenProfileMusic] = useState('');
+  const [musicWidget, setMusicWidget] = useState({ audioUrl: '', coverUrl: '', title: '', artist: '', duration: '' });
+  const [widgetMusicPlaying, setWidgetMusicPlaying] = useState(false);
+  const [openMusicBlocked, setOpenMusicBlocked] = useState(false);
+  const [openMusicError, setOpenMusicError] = useState('');
+  const openMusicRef = useRef(null);
+  const widgetMusicRef = useRef(null);
   const [widgetImage, setWidgetImage] = useState('');
   const [widgetTitle, setWidgetTitle] = useState('');
   const [widgetDescription, setWidgetDescription] = useState('');
@@ -211,6 +219,54 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
     }
   };
 
+  const handleMusicCoverUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      setUploading(true);
+      const coverUrl = await uploadToTelegram(file);
+      setMusicWidget((current) => ({ ...current, coverUrl }));
+    } catch (error) {
+      setSaveError(`Music cover upload failed: ${error.message}`);
+    } finally {
+      setUploading(false);
+      event.target.value = '';
+    }
+  };
+
+  const handleAudioUpload = async (event, destination) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      setUploading(true);
+      const audioUrl = await uploadToTelegram(file, { name: `profile_audio_${file.name}` });
+      if (destination === 'open') setOpenProfileMusic(audioUrl);
+      else setMusicWidget((current) => ({ ...current, audioUrl }));
+    } catch (error) {
+      setSaveError(`Audio upload failed: ${error.message}`);
+    } finally {
+      setUploading(false);
+      event.target.value = '';
+    }
+  };
+
+  const toggleWidgetMusic = async () => {
+    const audio = widgetMusicRef.current;
+    if (!audio || !musicWidget.audioUrl) return;
+    if (widgetMusicPlaying) {
+      audio.pause();
+      setWidgetMusicPlaying(false);
+      return;
+    }
+    try {
+      audio.src = musicWidget.audioUrl;
+      await audio.play();
+      setWidgetMusicPlaying(true);
+    } catch (error) {
+      setSaveError(`Could not play this track: ${error.message || 'check the audio URL'}`);
+    }
+  };
+
   const addCustomWidget = () => {
     if (!widgetTitle.trim() || !widgetImage) return;
     setCustomWidgets((current) => [...current, { id: `${Date.now()}`, image: widgetImage, title: widgetTitle.trim(), description: widgetDescription.trim(), layout: widgetLayout }]);
@@ -259,7 +315,7 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
       const metadata = userMetadata || {};
       const socialLinks = profile.social_links || {};
       setBaseSocialLinks(socialLinks);
-      const { avatar_decoration, profile_badges, profile_status, favorite_game, profile_widgets, primary_color, accent_color, profile_wishlist, profile_inventory, presence_status, profile_emoji, profile_stickers, custom_profile_widgets, server_profiles, profile_visibility, story_audience_default, thought_text, thought_emoji, thought_emoji_url, thought_server_id, ...profileSocials } = socialLinks;
+      const { avatar_decoration, profile_badges, profile_status, favorite_game, profile_widgets, primary_color, accent_color, profile_wishlist, profile_inventory, presence_status, profile_emoji, profile_stickers, custom_profile_widgets, profile_open_music, profile_music_widget, server_profiles, profile_visibility, story_audience_default, thought_text, thought_emoji, thought_emoji_url, thought_server_id, ...profileSocials } = socialLinks;
       const serverProfileMap = server_profiles && typeof server_profiles === 'object' ? server_profiles : {};
       const activeServerProfile = viewHangId ? serverProfileMap[viewHangId] || {} : {};
       setProfileVisibility({ ...DEFAULT_PROFILE_VISIBILITY, ...(activeServerProfile.profile_visibility || profile_visibility || {}) });
@@ -299,6 +355,8 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
       stickerDraftRef.current = loadedStickers;
       setProfileStickers(loadedStickers);
       setCustomWidgets(Array.isArray(activeServerProfile.custom_profile_widgets) ? activeServerProfile.custom_profile_widgets : Array.isArray(custom_profile_widgets) ? custom_profile_widgets : []);
+      setOpenProfileMusic(profile_open_music || '');
+      setMusicWidget({ audioUrl: '', coverUrl: '', title: '', artist: '', duration: '', ...(profile_music_widget && typeof profile_music_widget === 'object' ? profile_music_widget : {}) });
       setServerProfiles(serverProfileMap);
     } catch (err) {
       console.error('Error loading profile:', err);
@@ -313,6 +371,36 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (userId) getProfile();
   }, [getProfile, userId]);
+
+  useEffect(() => {
+    const audio = openMusicRef.current;
+    if (!isViewingOther || !openProfileMusic || !audio || loading) {
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.removeAttribute('src');
+        audio.load();
+      }
+      setOpenMusicBlocked(false);
+      setOpenMusicError('');
+      return undefined;
+    }
+    audio.pause();
+    audio.currentTime = 0;
+    audio.src = openProfileMusic;
+    audio.load();
+    setOpenMusicError('');
+    audio.play().then(() => setOpenMusicBlocked(false)).catch((error) => {
+      setOpenMusicBlocked(true);
+      setOpenMusicError(error?.name === 'NotAllowedError' ? 'Press play to allow profile music.' : 'The profile music could not be played.');
+    });
+    return () => {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.removeAttribute('src');
+      audio.load();
+    };
+  }, [isViewingOther, openProfileMusic, loading, viewUserId, viewHangId]);
 
   useEffect(() => {
     if (!mentionPickerOpen) return undefined;
@@ -462,6 +550,8 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
           profile_status: profileStatus,
           favorite_game: favoriteGame,
           profile_widgets: profileWidgets,
+          profile_open_music: openProfileMusic,
+          profile_music_widget: musicWidget,
           primary_color: primaryColor,
           accent_color: accentColor,
           profile_wishlist: wishlist,
@@ -551,6 +641,9 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
 
   return (
     <div className="relative mx-auto max-w-7xl space-y-6 p-4 text-white sm:p-6 lg:p-8" style={{ '--profile-primary': primaryColor, '--profile-accent': accentColor }}>
+      <audio ref={openMusicRef} loop preload="none" onError={() => { setOpenMusicBlocked(true); setOpenMusicError('The profile music file could not be loaded.'); }} />
+      <audio ref={widgetMusicRef} preload="metadata" onEnded={() => setWidgetMusicPlaying(false)} onPause={() => setWidgetMusicPlaying(false)} />
+      {isViewingOther && openMusicBlocked && openProfileMusic && <div className="fixed bottom-5 right-5 z-30 flex max-w-[min(360px,calc(100vw-40px))] flex-col items-end gap-1"><button type="button" onClick={() => { const audio = openMusicRef.current; if (!audio) return; audio.src = openProfileMusic; audio.load(); audio.play().then(() => { setOpenMusicBlocked(false); setOpenMusicError(''); }).catch((error) => { setOpenMusicBlocked(true); setOpenMusicError(error?.name === 'NotAllowedError' ? 'Press play to allow profile music.' : 'The profile music could not be played.'); }); }} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#171923]/95 px-4 py-3 text-xs font-bold text-white shadow-2xl backdrop-blur"><Play className="h-4 w-4" />Play profile music</button>{openMusicError && <span role="status" className="rounded-lg bg-[#171923]/95 px-3 py-1.5 text-[10px] text-slate-300 shadow-lg">{openMusicError}</span>}</div>}
       <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-label="Profile stickers">
         {profileStickers.map((sticker) => <img key={sticker.id} src={sticker.url} alt="Profile sticker" draggable="false" className="absolute h-16 w-16 select-none object-contain drop-shadow-xl sm:h-20 sm:w-20" style={{ left: `${(sticker.x ?? 0.8) * 100}%`, top: `${(sticker.y ?? 0.55) * 100}%`, transform: 'translate(-50%, -50%)' }} />)}
       </div>
@@ -682,6 +775,14 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
           <p className="mt-4 truncate text-xl font-black">{favoriteGame || 'Pick your favorite'}</p>
           <p className="mt-2 text-xs leading-5 text-slate-400">Your favorite game, right on your profile.</p>
         </section>}
+        {profileWidgets.includes('music') && musicWidget.audioUrl && <section className="rounded-[26px] border p-5 sm:p-6 lg:col-span-6" style={profileSurfaceStyle}>
+          <div className="flex items-center gap-4">
+            {musicWidget.coverUrl ? <img src={musicWidget.coverUrl} alt={`${musicWidget.title || 'Track'} cover`} className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-lg" /> : <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-black/20"><Music2 className="h-8 w-8" style={{ color: accentColor }} /></span>}
+            <div className="min-w-0 flex-1"><p className="text-[9px] font-black uppercase tracking-[0.18em]" style={{ color: accentColor }}>ON REPEAT</p><h3 className="mt-1 truncate text-lg font-black text-white">{musicWidget.title || 'Untitled track'}</h3><p className="mt-1 truncate text-sm text-slate-300">{musicWidget.artist || 'Unknown artist'}</p><p className="mt-1 text-xs text-slate-500">{musicWidget.duration || 'Duration not set'}</p></div>
+            <button type="button" onClick={toggleWidgetMusic} disabled={!musicWidget.audioUrl} aria-label={widgetMusicPlaying ? 'Pause track' : 'Play track'} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow-lg transition hover:scale-105" style={{ background: `linear-gradient(135deg, ${primaryColor}, ${accentColor})` }}>{widgetMusicPlaying ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}</button>
+          </div>
+          <p className="mt-4 flex items-center gap-2 border-t border-white/10 pt-3 text-[10px] text-slate-500"><Volume2 className="h-3.5 w-3.5" />This player is separate from music that plays when opening the profile.</p>
+        </section>}
         {customWidgets.map((widget) => <section key={widget.id} className="rounded-[26px] border p-5 sm:p-6 lg:col-span-6" style={profileSurfaceStyle}><div className={`flex gap-4 ${widget.layout === 'top' ? 'flex-col' : 'items-center'}`}>{widget.image && <img src={widget.image} alt="" className={`rounded-2xl object-cover ${widget.layout === 'top' ? 'h-44 w-full' : 'h-24 w-24 shrink-0'}`} />}<div className="min-w-0"><h3 className="text-lg font-black text-white">{widget.title}</h3><p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-300">{widget.description}</p></div></div></section>)}
       </div>}
 
@@ -746,6 +847,14 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
 
           {profileRole === 'Owner' && isVerified && !editingServerId && <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4"><div><h4 className="text-sm font-black text-white">Verification badge color</h4><p className="mt-1 text-xs text-slate-500">Choose the color displayed next to your verified name.</p></div><label className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2"><VerifiedBadge profile={{ is_verified: true, verification_badge_color: badgeColorDraft }} /><input type="color" value={badgeColorDraft} onChange={(event) => setBadgeColorDraft(event.target.value.toUpperCase())} aria-label="Verification badge color" className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0" /><span className="font-mono text-xs text-slate-300">{badgeColorDraft}</span></label></section>}
 
+          {!editingServerId && <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
+            <div><h4 className="flex items-center gap-2 text-sm font-black text-white"><Music2 className="h-4 w-4 text-indigo-300" />Profile music</h4><p className="mt-1 text-xs text-slate-500">Set music that starts when someone opens your profile. Browsers may ask them to press play first.</p></div>
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/15 bg-black/15 px-4 py-3 text-xs font-bold text-slate-200 hover:border-indigo-300/40"><Music2 className="h-4 w-4 text-indigo-200" />{uploading ? 'Uploading audio…' : openProfileMusic ? 'Replace audio from device' : 'Choose audio from device'}<input type="file" accept="audio/*" onChange={(event) => handleAudioUpload(event, 'open')} disabled={uploading} className="sr-only" /></label>
+            <label className="block text-xs font-bold text-slate-300">Or paste an audio URL<input type="url" value={openProfileMusic.startsWith('http') ? openProfileMusic : ''} onChange={(event) => setOpenProfileMusic(event.target.value)} placeholder="https://example.com/track.mp3" className="mt-2 w-full rounded-xl border border-white/10 bg-[#0d0d12] px-3 py-2.5 text-sm font-normal text-white" /></label>
+            <p className="text-[10px] text-slate-500">Audio uploads are limited to 20 MB and stored through your Telegram media setup.</p>
+            {openProfileMusic && <button type="button" onClick={() => setOpenProfileMusic('')} className="text-xs font-bold text-rose-300 hover:text-rose-200">Remove profile open music</button>}
+          </section>}
+
           <section className="space-y-3">
             <div><h4 className="text-sm font-black text-white">Featured profile decorations</h4><p className="mt-1 text-xs text-slate-500">Choose up to six designs to feature on your profile.</p></div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -762,6 +871,14 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
             <div className="flex flex-wrap gap-2">{profileWidgets.map((id) => { const widget = PROFILE_WIDGETS.find((item) => item.id === id); if (!widget) return null; return <button key={id} type="button" title={`Remove ${widget.name}`} onClick={() => setProfileWidgets((current) => current.filter((item) => item !== id))} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[10px] font-bold text-slate-300 hover:border-rose-300/30 hover:text-rose-200">{widget.name}<span aria-hidden="true">×</span></button>; })}</div>
             {showWidgetPicker && !PROFILE_WIDGETS.some((widget) => !profileWidgets.includes(widget.id)) && <p className="text-xs text-slate-500">All available widgets are already on your profile.</p>}
           </section>
+
+          {!editingServerId && <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
+            <div><h4 className="flex items-center gap-2 text-sm font-black text-white"><Music2 className="h-4 w-4 text-fuchsia-200" />Music widget settings</h4><p className="mt-1 text-xs text-slate-500">A separate song card people can play from your Board. Add it from “Profile widgets”.</p></div>
+              <div className="grid gap-3 sm:grid-cols-[100px_1fr]">
+              <label className="flex h-24 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed border-white/15 bg-black/15 text-[10px] font-bold text-slate-400 hover:border-fuchsia-300/40">{musicWidget.coverUrl ? <img src={musicWidget.coverUrl} alt="Cover preview" className="h-full w-full object-cover" /> : <ImagePlus className="h-6 w-6" />}{!musicWidget.coverUrl && 'Cover'}<input type="file" accept="image/*" onChange={handleMusicCoverUpload} className="sr-only" /></label>
+              <div className="grid gap-2 sm:grid-cols-2"><input value={musicWidget.title} onChange={(event) => setMusicWidget((current) => ({ ...current, title: event.target.value }))} maxLength={70} placeholder="Song title" className="rounded-xl border border-white/10 bg-[#0d0d12] px-3 py-2.5 text-sm text-white" /><input value={musicWidget.artist} onChange={(event) => setMusicWidget((current) => ({ ...current, artist: event.target.value }))} maxLength={60} placeholder="Artist" className="rounded-xl border border-white/10 bg-[#0d0d12] px-3 py-2.5 text-sm text-white" /><input value={musicWidget.duration} onChange={(event) => setMusicWidget((current) => ({ ...current, duration: event.target.value }))} maxLength={12} placeholder="Duration (e.g. 3:42)" className="rounded-xl border border-white/10 bg-[#0d0d12] px-3 py-2.5 text-sm text-white" /><label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-xs font-bold text-slate-200 hover:border-fuchsia-300/40 sm:col-span-2"><Music2 className="h-4 w-4 text-fuchsia-200" />{uploading ? 'Uploading audio…' : musicWidget.audioUrl ? 'Replace song from device' : 'Choose song from device'}<input type="file" accept="audio/*" onChange={(event) => handleAudioUpload(event, 'widget')} disabled={uploading} className="sr-only" /></label><input type="url" value={musicWidget.audioUrl.startsWith('http') ? musicWidget.audioUrl : ''} onChange={(event) => setMusicWidget((current) => ({ ...current, audioUrl: event.target.value }))} placeholder="Or paste a direct audio URL" className="rounded-xl border border-white/10 bg-[#0d0d12] px-3 py-2.5 text-sm text-white sm:col-span-2" /></div>
+            </div>
+          </section>}
 
           <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
             <div><h4 className="text-sm font-black text-white">Custom board widget</h4><p className="mt-1 text-xs text-slate-500">Add an image with a title and description to your Board.</p></div>

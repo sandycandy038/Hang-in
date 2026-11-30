@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, NavLink, useNavigate, useParams, useLocation } from 'react-router-dom';
-import { Compass, MessageSquare, ShieldAlert, PlusCircle, LogIn, Settings, Link2, ShoppingBag, Coins, X, Check, Sparkles, Heart, BookOpen, Bot } from 'lucide-react';
+import { Compass, MessageSquare, ShieldAlert, PlusCircle, LogIn, Settings, Link2, ShoppingBag, Coins, X, Check, Sparkles, Heart, BookOpen, Bot, Users } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 
@@ -24,13 +24,18 @@ import { isPenaltyActive } from './utils/penaltyUtils';
 import { useTranslation } from 'react-i18next';
 import NotificationCenter from './components/NotificationCenter';
 import VerifiedBadge from './components/VerifiedBadge';
+import GroupDMCenter from './components/GroupDMCenter';
+import WhatsNewModal from './components/WhatsNewModal';
+import { isWebsiteOwner } from './utils/roles';
+
+const WHATS_NEW_VERSION = '2026-11-profile-music-group-privacy';
 
 function AvatarShop({ userId, userProfile, onClose, onUpdated }) {
   const [category, setCategory] = useState('All');
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState('');
   const [savingWishlistId, setSavingWishlistId] = useState('');
-  const isOwner = userProfile?.role === 'Owner';
+  const isOwner = isWebsiteOwner(userProfile?.role);
   const points = Number(userProfile?.hangin_points || 0);
   const inventory = userProfile?.social_links?.profile_inventory || [];
   const owned = new Set(isOwner ? AVATAR_SHOP.map((item) => item.id) : inventory);
@@ -115,12 +120,27 @@ function MainLayout() {
   const [isCreateHangOpen, setIsCreateHangOpen] = useState(false);
   const [isJoinHangOpen, setIsJoinHangOpen] = useState(false);
   const [isBotCreatorOpen, setIsBotCreatorOpen] = useState(false);
+  const [isGroupDMOpen, setIsGroupDMOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
   const [isAvatarShopOpen, setIsAvatarShopOpen] = useState(false);
   const [isPresenceMenuOpen, setIsPresenceMenuOpen] = useState(false);
   const [isStoriesOpen, setIsStoriesOpen] = useState(false);
   const [storyTargetUserId, setStoryTargetUserId] = useState(null);
   const openStoriesFor = (targetUserId) => { setStoryTargetUserId(targetUserId || null); setIsStoriesOpen(true); };
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId || userProfile?.id !== userId) return;
+    const seenKey = `hangin_whats_new:${userId}:${WHATS_NEW_VERSION}`;
+    if (window.localStorage.getItem(seenKey) !== 'seen') setIsWhatsNewOpen(true);
+  }, [session?.user?.id, userProfile?.id]);
+
+  const closeWhatsNew = () => {
+    const userId = session?.user?.id;
+    if (userId) window.localStorage.setItem(`hangin_whats_new:${userId}:${WHATS_NEW_VERSION}`, 'seen');
+    setIsWhatsNewOpen(false);
+  };
 
   const logoUrl = `${import.meta.env.BASE_URL}hangin-icon.png`;
 
@@ -280,6 +300,8 @@ function MainLayout() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
+    setIsSettingsOpen(false);
+    setIsGroupDMOpen(false);
     setSession(null);
     setUserProfile(null);
     setHangsList([]);
@@ -371,7 +393,7 @@ function MainLayout() {
         <div className="flex items-center gap-3">
           {session && <NotificationCenter userId={session.user.id} />}
           {session && <button type="button" onClick={() => { fetchUserProfile(session.user.id); setIsStoriesOpen(true); }} className="inline-flex items-center gap-2 rounded-xl border border-fuchsia-300/15 bg-fuchsia-300/[0.07] px-3 py-2.5 text-xs font-extrabold text-fuchsia-100 transition hover:border-fuchsia-200/30 hover:bg-fuchsia-300/15" title="Stories"><BookOpen className="h-4 w-4" /><span className="hidden sm:inline">Stories</span></button>}
-          {session && <button type="button" onClick={() => { fetchUserProfile(session.user.id); setIsAvatarShopOpen(true); }} className="inline-flex items-center gap-2 rounded-xl border border-amber-300/15 bg-amber-300/[0.07] px-3 py-2.5 text-xs font-extrabold text-amber-100 transition hover:border-amber-200/30 hover:bg-amber-300/15" title="Avatar decoration shop"><ShoppingBag className="h-4 w-4" /><span className="hidden sm:inline">Shop</span><span className="rounded-md bg-black/20 px-1.5 py-0.5 tabular-nums">{userProfile?.role === 'Owner' ? '∞' : Number(userProfile?.hangin_points || 0).toLocaleString()}</span></button>}
+          {session && <button type="button" onClick={() => { fetchUserProfile(session.user.id); setIsAvatarShopOpen(true); }} className="inline-flex items-center gap-2 rounded-xl border border-amber-300/15 bg-amber-300/[0.07] px-3 py-2.5 text-xs font-extrabold text-amber-100 transition hover:border-amber-200/30 hover:bg-amber-300/15" title="Avatar decoration shop"><ShoppingBag className="h-4 w-4" /><span className="hidden sm:inline">Shop</span><span className="rounded-md bg-black/20 px-1.5 py-0.5 tabular-nums">{isWebsiteOwner(userProfile?.role) ? '∞' : Number(userProfile?.hangin_points || 0).toLocaleString()}</span></button>}
           <button 
             onClick={() => setIsSettingsOpen(true)}
             className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/15 transition-all text-slate-300 hover:text-white"
@@ -458,7 +480,7 @@ function MainLayout() {
           <Routes>
             <Route path="/" element={<Explore logo={logoUrl} onHangJoined={handleHangAdded} />} />
             <Route path="/hang/:hangId" element={<HangView user={session?.user} userProfile={userProfile} onLeave={handleHangAdded} onOpenStories={openStoriesFor} />} />
-            <Route path="/dms" element={<DirectMessages user={session?.user} onOpenStories={openStoriesFor} />} />
+            <Route path="/dms" element={<DirectMessages user={session?.user} onOpenStories={openStoriesFor} onOpenGroups={() => setIsGroupDMOpen(true)} />} />
             <Route path="/classified-admin" element={<ClassifiedAdmin userProfile={userProfile} />} />
             <Route path="/site-admin" element={<SiteAdminConsole userProfile={userProfile} />} />
             <Route path="/auth" element={<Auth />} />
@@ -508,7 +530,14 @@ function MainLayout() {
                 <Link2 className="w-5 h-5" />
                 <span>Join a Hang</span>
               </button>
-              {userProfile?.role === 'Owner' && <button
+              {session?.user && <button
+                onClick={() => { setIsAddChoiceOpen(false); setIsGroupDMOpen(true); }}
+                className="w-full py-3 px-4 bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-100 font-bold rounded-2xl border border-fuchsia-300/15 flex items-center justify-center gap-2 transition-all text-sm"
+              >
+                <Users className="w-5 h-5" />
+                <span>Create a Group DM</span>
+              </button>}
+              {isWebsiteOwner(userProfile?.role) && <button
                 onClick={() => {
                   setIsAddChoiceOpen(false);
                   setIsBotCreatorOpen(true);
@@ -537,7 +566,7 @@ function MainLayout() {
         onJoined={handleHangAdded}
       />
 
-      {isBotCreatorOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"><div className="max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-3xl border border-white/10 bg-[#0d0e14] p-3 shadow-2xl sm:p-5"><ServerBotsPanel standalone onClose={() => setIsBotCreatorOpen(false)} hangId={null} hangName="Bot Library" channels={[]} roles={[]} currentUserId={session?.user?.id} isAppOwner={userProfile?.role === 'Owner'} canManageBots={false} /></div></div>}
+      {isBotCreatorOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"><div className="max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-3xl border border-white/10 bg-[#0d0e14] p-3 shadow-2xl sm:p-5"><ServerBotsPanel standalone onClose={() => setIsBotCreatorOpen(false)} hangId={null} hangName="Bot Library" channels={[]} roles={[]} currentUserId={session?.user?.id} isAppOwner={isWebsiteOwner(userProfile?.role)} canManageBots={false} /></div></div>}
 
       <SettingsModal 
         isOpen={isSettingsOpen} 
@@ -547,6 +576,10 @@ function MainLayout() {
         onLogout={handleLogout}
         onProfileUpdated={() => session?.user?.id && fetchUserProfile(session.user.id)}
       />
+
+      {isWhatsNewOpen && session?.user && <WhatsNewModal onClose={closeWhatsNew} />}
+
+      {isGroupDMOpen && session?.user && <GroupDMCenter user={session.user} onClose={() => setIsGroupDMOpen(false)} />}
 
       {isAvatarShopOpen && session?.user && <AvatarShop
         userId={session.user.id}

@@ -1,7 +1,8 @@
 ﻿const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, range',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Expose-Headers': 'Accept-Ranges, Content-Length, Content-Range, Content-Type',
   'Access-Control-Max-Age': '86400',
 };
 
@@ -9,6 +10,8 @@ const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
   'video/mp4', 'video/webm', 'video/quicktime',
+  'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/x-wav',
+  'audio/aac', 'audio/webm', 'audio/flac',
 ]);
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -59,9 +62,21 @@ Deno.serve(async (request) => {
       return json({ error: 'Telegram could not store this file. Check the bot and storage chat setup.' }, 502);
     }
 
-    const message = telegramResult.result;
-    const storedFile = message?.document || message?.video || message?.animation || message?.photo?.at(-1);
-    if (!storedFile?.file_id) return json({ error: 'Telegram did not return a usable file.' }, 502);
+    const message = telegramResult.result?.message || telegramResult.result;
+    // Telegram may classify an uploaded audio file as audio or voice instead of document.
+    const storedFile = message?.document
+      || message?.audio
+      || message?.voice
+      || message?.video
+      || message?.video_note
+      || message?.animation
+      || message?.sticker
+      || message?.photo?.at(-1);
+    if (!storedFile?.file_id) {
+      const returnedFields = Object.keys(message || {}).filter((key) => !['caption', 'text', 'entities'].includes(key));
+      console.error('Telegram accepted upload without a recognized file_id. Returned fields:', returnedFields.join(', ') || '(none)');
+      return json({ error: `Telegram accepted the upload but returned no usable file id (fields: ${returnedFields.join(', ') || 'none'}).` }, 502);
+    }
 
     const publicUrl = new URL(`${supabaseUrl}/functions/v1/telegram-media`);
     publicUrl.searchParams.set('file_id', storedFile.file_id);
@@ -82,17 +97,27 @@ Deno.serve(async (request) => {
     const path = fileInfo?.result?.file_path;
     if (!fileInfoResponse.ok || !fileInfo?.ok || !path) return json({ error: 'This Telegram file is unavailable.' }, 404);
 
-    const fileResponse = await fetch(`https://api.telegram.org/file/bot${botToken}/${path}`);
+    const range = request.headers.get('Range');
+    const fileResponse = await fetch(`https://api.telegram.org/file/bot${botToken}/${path}`, {
+      headers: range ? { Range: range } : undefined,
+    });
     if (!fileResponse.ok || !fileResponse.body) return json({ error: 'Could not retrieve the Telegram file.' }, 502);
     const safeName = name.replace(/[\r\n"\\]/g, '_').slice(0, 120);
+    const mediaHeaders = new Headers({
+      ...corsHeaders,
+      'Content-Type': contentType,
+      'Content-Disposition': `inline; filename="${safeName}"`,
+      'Cache-Control': 'public, max-age=3600, s-maxage=86400',
+      'X-Content-Type-Options': 'nosniff',
+      'Accept-Ranges': fileResponse.headers.get('Accept-Ranges') || 'bytes',
+    });
+    for (const header of ['Content-Length', 'Content-Range']) {
+      const value = fileResponse.headers.get(header);
+      if (value) mediaHeaders.set(header, value);
+    }
     return new Response(fileResponse.body, {
-      headers: {
-        ...corsHeaders,
-        'Content-Type': contentType,
-        'Content-Disposition': `inline; filename="${safeName}"`,
-        'Cache-Control': 'public, max-age=3600, s-maxage=86400',
-        'X-Content-Type-Options': 'nosniff',
-      },
+      status: fileResponse.status,
+      headers: mediaHeaders,
     });
   }
 
