@@ -44,7 +44,9 @@ import {
   Paperclip as LinkIcon,
   Star,
   ArrowDown,
-  ArrowLeft
+  ArrowLeft,
+  Mic,
+  Square
 } from 'lucide-react';
 
 // ==========================================
@@ -417,6 +419,13 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
   // Sticker State
   const [userStickers, setUserStickers] = useState([]);
   const [uploadingSticker, setUploadingSticker] = useState(false);
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [uploadingVoice, setUploadingVoice] = useState(false);
+  const [voiceDuration, setVoiceDuration] = useState(0);
+  const voiceRecorderRef = useRef(null);
+  const voiceStreamRef = useRef(null);
+  const voiceStartedAtRef = useRef(0);
+  const voiceTimerRef = useRef(null);
 
   // Camera Webcam Modal State
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -502,21 +511,24 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
     : <EmojiText key={index} text={part} />);
 
   const isMediaUrl = (text) => {
+    return !!getMediaKind(text);
+  };
+
+  const getMediaKind = (text) => {
     if (typeof text !== 'string') return false;
     try {
       const url = new URL(text);
       if (url.pathname.endsWith('/telegram-media')) {
         const mediaType = url.searchParams.get('type') || '';
-        return mediaType.startsWith('image/') || mediaType.startsWith('video/');
+        if (mediaType.startsWith('image/')) return 'image';
+        if (mediaType.startsWith('video/')) return 'video';
+        if (mediaType.startsWith('audio/')) return 'audio';
       }
     } catch { /* Continue with regular media URL checks. */ }
-    return (
-      text.match(/^https?:\/\/.*\.(png|jpg|jpeg|gif|webp)(\?.*)?$/i) ||
-      text.includes('/storage/v1/object/public/') ||
-      text.includes('giphy.com') ||
-      text.includes('tenor.com') ||
-      text.includes('flaticon.com')
-    );
+    if (/^https?:\/\/.*\.(mp3|m4a|ogg|wav|aac|flac|webm)(\?.*)?$/i.test(text)) return 'audio';
+    if (/^https?:\/\/.*\.(mp4|webm|mov)(\?.*)?$/i.test(text)) return 'video';
+    if (text.match(/^https?:\/\/.*\.(png|jpg|jpeg|gif|webp)(\?.*)?$/i) || text.includes('/storage/v1/object/public/') || text.includes('giphy.com') || text.includes('tenor.com') || text.includes('flaticon.com')) return 'image';
+    return null;
   };
 
   useEffect(() => {
@@ -1051,6 +1063,88 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
     }
   };
 
+  const stopVoiceCapture = () => {
+    const recorder = voiceRecorderRef.current;
+    if (recorder?.state === 'recording') recorder.stop();
+  };
+
+  const cancelVoiceCapture = () => {
+    if (voiceRecorderRef.current) voiceRecorderRef.current.cancelRecording = true;
+    stopVoiceCapture();
+    voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+    voiceStreamRef.current = null;
+    setIsRecordingVoice(false);
+    setVoiceDuration(0);
+  };
+
+  const startVoiceCapture = async () => {
+    if (checkMediaPenalties() || !user || !activePartner) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      alert('Voice messages are not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      voiceStreamRef.current = stream;
+      const supportedTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+      const mimeType = supportedTypes.find((type) => MediaRecorder.isTypeSupported?.(type));
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      const chunks = [];
+      const receiverId = activePartner.id;
+      recorder.cancelRecording = false;
+      recorder.ondataavailable = (event) => { if (event.data?.size) chunks.push(event.data); };
+      recorder.onstop = async () => {
+        const duration = Math.round((Date.now() - voiceStartedAtRef.current) / 1000);
+        stream.getTracks().forEach((track) => track.stop());
+        if (voiceStreamRef.current === stream) voiceStreamRef.current = null;
+        voiceRecorderRef.current = null;
+        window.clearInterval(voiceTimerRef.current);
+        voiceTimerRef.current = null;
+        setIsRecordingVoice(false);
+        setVoiceDuration(0);
+        if (recorder.cancelRecording || !chunks.length) return;
+        try {
+          setUploadingVoice(true);
+          const recordedType = recorder.mimeType || 'audio/webm';
+          const uploadType = recordedType.includes('mp4') ? 'audio/mp4' : recordedType.includes('ogg') ? 'audio/ogg' : 'audio/webm';
+          const blob = new Blob(chunks, { type: uploadType });
+          const extension = uploadType === 'audio/mp4' ? 'm4a' : uploadType === 'audio/ogg' ? 'ogg' : 'webm';
+          const audioUrl = await uploadToTelegram(new File([blob], `voice_message.${extension}`, { type: blob.type }));
+          const { error } = await supabase.from('direct_messages').insert([{ sender_id: user.id, receiver_id: receiverId, text: audioUrl }]);
+          if (error) throw error;
+        } catch (error) {
+          console.error('Could not send voice message:', error);
+          alert(`Could not send voice message: ${error.message}`);
+        } finally {
+          setUploadingVoice(false);
+        }
+      };
+      voiceRecorderRef.current = recorder;
+      voiceStartedAtRef.current = Date.now();
+      recorder.start(250);
+      setVoiceDuration(0);
+      setIsRecordingVoice(true);
+      voiceTimerRef.current = window.setInterval(() => {
+        const seconds = Math.floor((Date.now() - voiceStartedAtRef.current) / 1000);
+        setVoiceDuration(seconds);
+        if (seconds >= 120) stopVoiceCapture();
+      }, 500);
+    } catch (error) {
+      voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+      voiceStreamRef.current = null;
+      alert(`Could not access your microphone: ${error.message}`);
+    }
+  };
+
+  useEffect(() => () => {
+    window.clearInterval(voiceTimerRef.current);
+    if (voiceRecorderRef.current?.state === 'recording') {
+      voiceRecorderRef.current.cancelRecording = true;
+      voiceRecorderRef.current.stop();
+    }
+    voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
   const handleSearchFriends = async (e) => {
     e.preventDefault();
     if (!friendSearchQuery.trim()) return;
@@ -1236,6 +1330,7 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
                   const isMe = msg.sender_id === user.id;
                   const timeFormatted = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                   const isMedia = isMediaUrl(msg.text);
+                  const mediaKind = getMediaKind(msg.text);
                   const isEditing = editingMsgId === msg.id;
 
                   return (
@@ -1313,13 +1408,10 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
                               </button>
                             </div>
                           ) : isMedia ? (
-                            <div className="rounded-xl overflow-hidden max-w-xs sm:max-w-sm">
-                              <img
-                                src={msg.text}
-                                alt="Media content"
-                                className="w-full h-auto object-cover max-h-80 rounded-xl cursor-pointer hover:opacity-95 transition-opacity"
-                                onClick={() => window.open(msg.text, '_blank')}
-                              />
+                            <div className="max-w-xs overflow-hidden rounded-xl sm:max-w-sm">
+                              {mediaKind === 'audio' ? <div className="flex min-w-64 items-center gap-3 rounded-2xl border border-indigo-300/15 bg-indigo-400/[0.07] p-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-400/15 text-indigo-200"><Mic className="h-4 w-4" /></span><audio src={msg.text} controls preload="metadata" className="h-10 min-w-0 flex-1" aria-label="Voice message" /></div>
+                                : mediaKind === 'video' ? <video src={msg.text} controls playsInline className="max-h-80 w-full rounded-xl" />
+                                  : <img src={msg.text} alt="Media content" className="max-h-80 w-full cursor-pointer rounded-xl object-cover transition-opacity hover:opacity-95" onClick={() => window.open(msg.text, '_blank')} />}
                             </div>
                           ) : (
                             <div>
@@ -1468,6 +1560,9 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
                 >
                   <Camera className="w-5 h-5" />
                 </button>
+
+                {isRecordingVoice ? <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-400/20 bg-rose-400/10 px-2 py-1"><span className="h-2 w-2 animate-pulse rounded-full bg-rose-400" /><span className="min-w-8 font-mono text-[10px] text-rose-100">{String(Math.floor(voiceDuration / 60)).padStart(2, '0')}:{String(voiceDuration % 60).padStart(2, '0')}</span><button type="button" onClick={stopVoiceCapture} className="rounded-lg p-1.5 text-rose-200 hover:bg-rose-400/15" title="Stop and send voice message" aria-label="Stop and send voice message"><Square className="h-3.5 w-3.5 fill-current" /></button><button type="button" onClick={cancelVoiceCapture} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white" title="Cancel recording" aria-label="Cancel recording"><X className="h-3.5 w-3.5" /></button></div>
+                  : <button type="button" onClick={startVoiceCapture} disabled={uploadingVoice || isMediaDisabled || isPenaltyActive(currentUserProfile?.chat_muted_until)} className="p-1.5 text-rose-300 opacity-70 transition-opacity hover:opacity-100 disabled:opacity-30" title={uploadingVoice ? 'Uploading voice message…' : 'Record voice message'} aria-label="Record voice message">{uploadingVoice ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mic className="h-5 w-5" />}</button>}
 
                 <button
                   type="button"

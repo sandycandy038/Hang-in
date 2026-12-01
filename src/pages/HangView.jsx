@@ -13,7 +13,7 @@ import { uploadToTelegram } from '../lib/telegramMedia';
 import { 
   Send, Hash, Volume2, Megaphone, ShieldCheck, Camera, MonitorUp, HeadphoneOff, Video, VideoOff,
   Users, Mic, MicOff, Plus, X, Settings, 
-  Trash2, Edit2, Check, Shield, Image as ImageIcon, Minimize2, Maximize2, PhoneOff,
+  Trash2, Edit2, Check, Shield, Image as ImageIcon, Minimize2, Maximize2, PhoneOff, Square,
   Upload, ChevronDown, ChevronRight, Lock, UserPlus, Link as LinkIcon, Copy, ArrowDown,
   Flag, Loader2, Clock, UserMinus, Ban, Reply, ArrowLeftRight, MoreHorizontal, Paperclip, Smile, Film, Search, Pin, ExternalLink, Bot, BadgeCheck
 } from 'lucide-react';
@@ -94,6 +94,13 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
   const [activeChannel, setActiveChannel] = useState(null);
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
+  const [isRecordingVoiceMessage, setIsRecordingVoiceMessage] = useState(false);
+  const [uploadingVoiceMessage, setUploadingVoiceMessage] = useState(false);
+  const [voiceMessageSeconds, setVoiceMessageSeconds] = useState(0);
+  const voiceMessageRecorderRef = useRef(null);
+  const voiceMessageStreamRef = useRef(null);
+  const voiceMessageStartRef = useRef(0);
+  const voiceMessageTimerRef = useRef(null);
   const [mentionSearch, setMentionSearch] = useState(null);
   const [roles, setRoles] = useState([]);
   const [memberRole, setMemberRole] = useState(null);
@@ -1184,6 +1191,92 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     finally { setAttachmentBusy(false); }
   };
 
+  const stopVoiceMessageRecording = () => {
+    const recorder = voiceMessageRecorderRef.current;
+    if (recorder?.state === 'recording') recorder.stop();
+  };
+
+  const cancelVoiceMessageRecording = () => {
+    if (voiceMessageRecorderRef.current) voiceMessageRecorderRef.current.cancelRecording = true;
+    stopVoiceMessageRecording();
+    voiceMessageStreamRef.current?.getTracks().forEach((track) => track.stop());
+    voiceMessageStreamRef.current = null;
+    setIsRecordingVoiceMessage(false);
+    setVoiceMessageSeconds(0);
+  };
+
+  const startVoiceMessageRecording = async () => {
+    if (!user || !activeChannel || activeChannel.type === 'voice') return;
+    if (!canSendMessages) return alert('Your server role cannot send messages in this channel.');
+    if (!hasPermission('ATTACH_FILES')) return alert('Your server role cannot send voice messages.');
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return alert('Voice messages are not supported in this browser.');
+    const { data: profile, error: profileError } = await supabase.from('profiles').select('media_muted_until,banned_until,is_permanently_banned').eq('id', user.id).single();
+    if (profileError) return alert(`Could not check your media permissions: ${profileError.message}`);
+    if (profile?.is_permanently_banned || (profile?.banned_until && new Date(profile.banned_until) > new Date())) return alert('Your account is suspended and cannot send voice messages.');
+    if (profile?.media_muted_until && new Date(profile.media_muted_until) > new Date()) return alert(`You cannot send media until ${new Date(profile.media_muted_until).toLocaleString()}.`);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      voiceMessageStreamRef.current = stream;
+      const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+      const mimeType = types.find((type) => MediaRecorder.isTypeSupported?.(type));
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      const chunks = [];
+      const targetHangId = hangId;
+      const targetChannelId = activeChannel.id;
+      const senderId = user.id;
+      recorder.cancelRecording = false;
+      recorder.ondataavailable = (event) => { if (event.data?.size) chunks.push(event.data); };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        if (voiceMessageStreamRef.current === stream) voiceMessageStreamRef.current = null;
+        voiceMessageRecorderRef.current = null;
+        window.clearInterval(voiceMessageTimerRef.current);
+        voiceMessageTimerRef.current = null;
+        setIsRecordingVoiceMessage(false);
+        setVoiceMessageSeconds(0);
+        if (recorder.cancelRecording || !chunks.length) return;
+        setUploadingVoiceMessage(true);
+        try {
+          const recordedType = recorder.mimeType || 'audio/webm';
+          const type = recordedType.includes('mp4') ? 'audio/mp4' : recordedType.includes('ogg') ? 'audio/ogg' : 'audio/webm';
+          const extension = type === 'audio/mp4' ? 'm4a' : type === 'audio/ogg' ? 'ogg' : 'webm';
+          const blob = new Blob(chunks, { type });
+          const url = await handleFileUpload(new File([blob], `voice_message.${extension}`, { type }), `messages/${targetHangId}/${targetChannelId}`);
+          if (!url) throw new Error('Could not upload the recording.');
+          const { error } = await supabase.from('messages').insert([{ hang_id: targetHangId, channel_id: targetChannelId, user_id: senderId, content: url }]);
+          if (error) throw error;
+        } catch (error) {
+          alert(`Could not send voice message: ${error.message}`);
+        } finally {
+          setUploadingVoiceMessage(false);
+        }
+      };
+      voiceMessageRecorderRef.current = recorder;
+      voiceMessageStartRef.current = Date.now();
+      recorder.start(250);
+      setVoiceMessageSeconds(0);
+      setIsRecordingVoiceMessage(true);
+      voiceMessageTimerRef.current = window.setInterval(() => {
+        const seconds = Math.floor((Date.now() - voiceMessageStartRef.current) / 1000);
+        setVoiceMessageSeconds(seconds);
+        if (seconds >= 120) stopVoiceMessageRecording();
+      }, 500);
+    } catch (error) {
+      voiceMessageStreamRef.current?.getTracks().forEach((track) => track.stop());
+      voiceMessageStreamRef.current = null;
+      alert(`Could not access your microphone: ${error.message}`);
+    }
+  };
+
+  useEffect(() => () => {
+    window.clearInterval(voiceMessageTimerRef.current);
+    if (voiceMessageRecorderRef.current?.state === 'recording') {
+      voiceMessageRecorderRef.current.cancelRecording = true;
+      voiceMessageRecorderRef.current.stop();
+    }
+    voiceMessageStreamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
   const handleForwardMessage = async (message) => {
     if (!user) return;
     setForwardMessage(message);
@@ -1252,8 +1345,11 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     if (!/^https?:\/\//i.test(part)) return <EmojiText key={index} text={part} />;
     const cleanUrl = part.replace(/[),.!?]+$/, '');
     const suffix = part.slice(cleanUrl.length);
-    if (/\.(mp4|webm|mov)(\?.*)?$/i.test(cleanUrl)) return <React.Fragment key={index}><video src={cleanUrl} controls playsInline className="mt-2 max-h-80 max-w-full rounded-xl" />{suffix}</React.Fragment>;
-    if (/\.(png|jpe?g|gif|webp)(\?.*)?$/i.test(cleanUrl)) return <React.Fragment key={index}><img src={cleanUrl} alt="Shared media" className="mt-2 max-h-80 max-w-full rounded-xl object-contain" />{suffix}</React.Fragment>;
+    let telegramType = '';
+    try { const parsedUrl = new URL(cleanUrl); if (parsedUrl.pathname.endsWith('/telegram-media')) telegramType = parsedUrl.searchParams.get('type') || ''; } catch { /* regular external URL */ }
+    if (telegramType.startsWith('audio/') || /\.(mp3|m4a|ogg|wav|aac|flac)(\?.*)?$/i.test(cleanUrl)) return <React.Fragment key={index}><audio src={cleanUrl} controls preload="metadata" className="my-2 h-10 w-full max-w-sm" aria-label="Voice message" />{suffix}</React.Fragment>;
+    if (telegramType.startsWith('video/') || /\.(mp4|webm|mov)(\?.*)?$/i.test(cleanUrl)) return <React.Fragment key={index}><video src={cleanUrl} controls playsInline className="mt-2 max-h-80 max-w-full rounded-xl" />{suffix}</React.Fragment>;
+    if (telegramType.startsWith('image/') || /\.(png|jpe?g|gif|webp)(\?.*)?$/i.test(cleanUrl)) return <React.Fragment key={index}><img src={cleanUrl} alt="Shared media" className="mt-2 max-h-80 max-w-full rounded-xl object-contain" />{suffix}</React.Fragment>;
     return <React.Fragment key={index}><a href={cleanUrl} target="_blank" rel="noreferrer" className="text-indigo-300 underline underline-offset-2">{cleanUrl}</a>{suffix}</React.Fragment>;
   });
 
@@ -1456,11 +1552,11 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
   const pinnedMessages = messages.filter((message) => message.is_pinned);
 
   return (
-    <div className="flex h-full bg-[#0d0d12] text-slate-100 overflow-hidden relative" style={{ fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', sans-serif" }}>
+    <div className="hang-mobile-shell flex h-full bg-[#0d0d12] text-slate-100 overflow-hidden relative" style={{ fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', sans-serif" }}>
       <div className="hidden" aria-hidden="true">{Object.entries(remoteVoiceStreams).map(([peerId, stream]) => <audio key={`voice-audio-${peerId}`} autoPlay muted={isDeafened} playsInline ref={(element) => { if (element && element.srcObject !== stream) { element.srcObject = stream; element.play().catch((error) => console.info('Autoplay requires a user interaction:', error)); } }} />)}</div>
       
       {/* 🟢 Sub-Sidebar: Server Banner & Channels */}
-      <div className="w-64 bg-[#121218] border-r border-[#262633] flex flex-col justify-between flex-shrink-0">
+      <div className="hang-channel-sidebar w-64 bg-[#121218] border-r border-[#262633] flex flex-col justify-between flex-shrink-0">
         <div className="overflow-y-auto">
           
           {/* Server Banner & Icon */}
@@ -1755,6 +1851,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
                     <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleAttachment} className="hidden" />
                     <button type="button" title="Attach a file" disabled={attachmentBusy || !hasPermission('ATTACH_FILES')} onClick={() => attachmentInputRef.current?.click()} className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white disabled:opacity-40"><Paperclip className="h-5 w-5" /></button>
                     <button type="button" title="Take a photo" disabled={attachmentBusy || !hasPermission('ATTACH_FILES')} onClick={() => cameraInputRef.current?.click()} className="rounded-lg p-2 text-indigo-300 transition hover:bg-white/10 hover:text-white disabled:opacity-40"><Camera className="h-5 w-5" /></button>
+                    {isRecordingVoiceMessage ? <div className="flex shrink-0 items-center gap-1 rounded-xl border border-rose-400/20 bg-rose-400/10 px-2 py-1"><span className="h-2 w-2 animate-pulse rounded-full bg-rose-400" /><span className="min-w-8 font-mono text-[10px] text-rose-100">{String(Math.floor(voiceMessageSeconds / 60)).padStart(2, '0')}:{String(voiceMessageSeconds % 60).padStart(2, '0')}</span><button type="button" onClick={stopVoiceMessageRecording} title="Stop and send voice message" aria-label="Stop and send voice message" className="rounded-lg p-1.5 text-rose-200 hover:bg-rose-400/15"><Square className="h-3.5 w-3.5 fill-current" /></button><button type="button" onClick={cancelVoiceMessageRecording} title="Cancel recording" aria-label="Cancel recording" className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"><X className="h-3.5 w-3.5" /></button></div> : <button type="button" onClick={startVoiceMessageRecording} disabled={uploadingVoiceMessage || attachmentBusy || !hasPermission('ATTACH_FILES')} title={uploadingVoiceMessage ? 'Uploading voice message…' : 'Record voice message'} aria-label="Record voice message" className="rounded-lg p-2 text-rose-300 transition hover:bg-white/10 hover:text-rose-200 disabled:opacity-40">{uploadingVoiceMessage ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mic className="h-5 w-5" />}</button>}
                     <ChatMediaPicker expressions={expressions} onEmoji={(emoji) => setNewMessage((value) => `${value}${emoji.startsWith(':') && value ? ' ' : ''}${emoji}`)} onSticker={(url) => setNewMessage((value) => `${value}${value ? ' ' : ''}${url}`)} onGif={(url) => setNewMessage((value) => `${value}${value ? ' ' : ''}${url}`)} />
                     <input type="text" placeholder={`Message #${activeChannel?.name || 'channel'}...`} value={newMessage} onChange={(e) => handleServerComposerChange(e.target.value)} className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-white focus:outline-none" />
                     {attachmentBusy && <Loader2 className="mb-2 h-4 w-4 animate-spin text-indigo-300" />}

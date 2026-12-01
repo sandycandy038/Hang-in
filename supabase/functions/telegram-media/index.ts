@@ -1,7 +1,7 @@
 ﻿const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, range',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
   'Access-Control-Expose-Headers': 'Accept-Ranges, Content-Length, Content-Range, Content-Type',
   'Access-Control-Max-Age': '86400',
 };
@@ -85,7 +85,7 @@ Deno.serve(async (request) => {
     return json({ url: publicUrl.toString(), file_id: storedFile.file_id, type: file.type });
   }
 
-  if (request.method === 'GET') {
+  if (request.method === 'GET' || request.method === 'HEAD') {
     const fileId = new URL(request.url).searchParams.get('file_id');
     const contentType = new URL(request.url).searchParams.get('type') || 'application/octet-stream';
     const name = new URL(request.url).searchParams.get('name') || 'media';
@@ -97,26 +97,38 @@ Deno.serve(async (request) => {
     const path = fileInfo?.result?.file_path;
     if (!fileInfoResponse.ok || !fileInfo?.ok || !path) return json({ error: 'This Telegram file is unavailable.' }, 404);
 
-    const range = request.headers.get('Range');
-    const fileResponse = await fetch(`https://api.telegram.org/file/bot${botToken}/${path}`, {
-      headers: range ? { Range: range } : undefined,
-    });
+    // Telegram's file endpoint doesn't reliably preserve byte ranges. Safari and
+    // several mobile audio players require a correct 206 response to play media.
+    const fileResponse = await fetch(`https://api.telegram.org/file/bot${botToken}/${path}`);
     if (!fileResponse.ok || !fileResponse.body) return json({ error: 'Could not retrieve the Telegram file.' }, 502);
     const safeName = name.replace(/[\r\n"\\]/g, '_').slice(0, 120);
+    const fileBytes = new Uint8Array(await fileResponse.arrayBuffer());
+    const rangeHeader = request.headers.get('Range');
+    let responseBytes = fileBytes;
+    let responseStatus = 200;
+    let contentRange = '';
+    if (rangeHeader) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+      if (!match || (!match[1] && !match[2])) return new Response(null, { status: 416, headers: { ...corsHeaders, 'Content-Range': `bytes */${fileBytes.length}`, 'Accept-Ranges': 'bytes' } });
+      const start = match[1] ? Number(match[1]) : Math.max(0, fileBytes.length - Number(match[2]));
+      const end = match[2] && match[1] ? Math.min(Number(match[2]), fileBytes.length - 1) : fileBytes.length - 1;
+      if (start >= fileBytes.length || end < start) return new Response(null, { status: 416, headers: { ...corsHeaders, 'Content-Range': `bytes */${fileBytes.length}`, 'Accept-Ranges': 'bytes' } });
+      responseBytes = fileBytes.slice(start, end + 1);
+      contentRange = `bytes ${start}-${end}/${fileBytes.length}`;
+      responseStatus = 206;
+    }
     const mediaHeaders = new Headers({
       ...corsHeaders,
       'Content-Type': contentType,
       'Content-Disposition': `inline; filename="${safeName}"`,
       'Cache-Control': 'public, max-age=3600, s-maxage=86400',
       'X-Content-Type-Options': 'nosniff',
-      'Accept-Ranges': fileResponse.headers.get('Accept-Ranges') || 'bytes',
+      'Accept-Ranges': 'bytes',
+      'Content-Length': String(responseBytes.length),
     });
-    for (const header of ['Content-Length', 'Content-Range']) {
-      const value = fileResponse.headers.get(header);
-      if (value) mediaHeaders.set(header, value);
-    }
-    return new Response(fileResponse.body, {
-      status: fileResponse.status,
+    if (contentRange) mediaHeaders.set('Content-Range', contentRange);
+    return new Response(request.method === 'HEAD' ? null : responseBytes, {
+      status: responseStatus,
       headers: mediaHeaders,
     });
   }
