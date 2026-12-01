@@ -43,7 +43,8 @@ import {
   CheckSquare,
   Paperclip as LinkIcon,
   Star,
-  ArrowDown
+  ArrowDown,
+  ArrowLeft
 } from 'lucide-react';
 
 // ==========================================
@@ -502,6 +503,13 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
 
   const isMediaUrl = (text) => {
     if (typeof text !== 'string') return false;
+    try {
+      const url = new URL(text);
+      if (url.pathname.endsWith('/telegram-media')) {
+        const mediaType = url.searchParams.get('type') || '';
+        return mediaType.startsWith('image/') || mediaType.startsWith('video/');
+      }
+    } catch { /* Continue with regular media URL checks. */ }
     return (
       text.match(/^https?:\/\/.*\.(png|jpg|jpeg|gif|webp)(\?.*)?$/i) ||
       text.includes('/storage/v1/object/public/') ||
@@ -718,7 +726,7 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
 
       if (!profileError && profiles) {
         setUsersList(profiles);
-        if (profiles.length > 0 && !activePartner) {
+        if (profiles.length > 0 && !activePartner && !window.matchMedia('(max-width: 767px)').matches) {
           setActivePartner(profiles[0]);
         }
       }
@@ -1089,11 +1097,11 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
 
   return (
     <div
-      className="flex h-[calc(100vh-4rem)] overflow-hidden relative bg-[#0f0f15] text-white"
+      className={`dm-mobile-shell flex h-[calc(100vh-4rem)] overflow-hidden relative bg-[#0f0f15] text-white ${activePartner ? 'dm-has-active-chat' : 'dm-showing-list'}`}
       style={{ fontFamily: `'Apple Color Emoji', 'Segoe UI Emoji', sans-serif` }}
     >
       {/* Sidebar */}
-      <aside className="w-80 border-r border-white/10 flex flex-col justify-between flex-shrink-0 bg-[#16161e]">
+        <aside className="dm-mobile-list w-80 border-r border-white/10 flex flex-col justify-between flex-shrink-0 bg-[#16161e]">
         <div className="flex-1 flex flex-col min-h-0">
           <div className="p-4 border-b border-white/10 space-y-3">
             <div className="flex items-center justify-between">
@@ -1174,8 +1182,9 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
       <main className="flex-1 flex flex-col bg-[#0f0f15] relative">
         {activePartner ? (
           <>
-            <header className="h-16 px-6 border-b border-white/10 bg-[#16161e] flex items-center justify-between">
+            <header className="dm-mobile-chat-header h-16 px-6 border-b border-white/10 bg-[#16161e] flex items-center justify-between">
               <div className="flex items-center gap-3">
+                <button type="button" onClick={() => setActivePartner(null)} className="dm-mobile-back hidden rounded-xl p-2 text-slate-300 hover:bg-white/10" aria-label="Back to conversations"><ArrowLeft className="h-5 w-5" /></button>
                 <button
                   onClick={() => navigate(`/user/${activePartner?.id}`)}
                   className="hidden"
@@ -1217,7 +1226,7 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
             </header>
 
             {/* Messages Area */}
-            <div ref={messagesViewportRef} onScroll={handleMessagesScroll} className="relative min-h-0 flex-1 space-y-1 overflow-y-auto p-6">
+            <div ref={messagesViewportRef} onScroll={handleMessagesScroll} className="dm-message-list relative min-h-0 flex-1 space-y-1 overflow-y-auto p-6">
               {messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full opacity-50">
                   <p className="text-sm">No messages yet. Say hi to start chatting!</p>
@@ -1230,11 +1239,11 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
                   const isEditing = editingMsgId === msg.id;
 
                   return (
-                    <div key={msg.id} className="group flex items-start gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.025]">
+                    <div key={msg.id} className="dm-message-row group flex items-start gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.025]">
                       <ProfileAvatar profile={isMe ? currentUserProfile : activePartner} size={68} onOpenStories={onOpenStories} storyBadge={!isMe} viewerId={user?.id} rounded="rounded-full" />
                       <div className="min-w-0 flex-1">
                       <div className="mb-2 flex items-center gap-2"><span className="text-lg font-extrabold text-slate-100">{isMe ? getDisplayName(currentUserProfile) : getDisplayName(activePartner)}</span><VerifiedBadge profile={isMe ? currentUserProfile : activePartner} size="h-4 w-4" /><span className="text-xs text-slate-500">{timeFormatted}</span></div>
-                      <div className="relative flex items-start gap-2 max-w-2xl">
+                      <div className={`dm-message-body relative flex items-start gap-2 max-w-2xl ${isMe ? 'dm-message-mine' : 'dm-message-theirs'}`}>
                         {/* أزرار الإجراءات */}
                         <div
                           className={`opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 bg-[#16161e] border border-white/10 rounded-xl p-1 shadow-lg ${
