@@ -22,4 +22,9 @@ begin
   return new;
 end $$;
 
+drop trigger if exists create_member_profile_after_signup on auth.users;
+create trigger create_member_profile_after_signup after insert on auth.users
+for each row execute function public.create_member_profile_for_auth_user();
+revoke all on function public.create_member_profile_for_auth_user() from public,anon,authenticated;
+
 notify pgrst,'reload schema';

@@ -83,8 +83,15 @@ begin
   if exists(select 1 from public.profiles p where lower(p.username)=lower(safe_name)) then
     safe_name:=left(base_name,31)||'_'||substr(replace(new.id::text,'-',''),1,8);
   end if;
-  insert into public.profiles(id,username,full_name,role)
-  values(new.id,safe_name,safe_name,'Member')
+  insert into public.profiles(id,username,full_name,role,avatar_url,stars_count)
+  values(
+    new.id,
+    safe_name,
+    safe_name,
+    'Member',
+    coalesce(nullif(new.raw_user_meta_data->>'avatar_url',''),'hangin-icon.png'),
+    10
+  )
   on conflict(id) do nothing;
   return new;
 end $$;

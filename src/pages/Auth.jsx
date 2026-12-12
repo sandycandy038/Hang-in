@@ -102,9 +102,10 @@ export default function Auth({ onLoginSuccess }) {
       console.error('Authentication request failed:', err);
       const details = [err?.message, err?.details, err?.hint]
         .filter((value) => typeof value === 'string' && value.trim() && value.trim() !== '{}');
-      setErrorMsg(details[0] || (isSignUp
-        ? 'Could not create your account. Check the Supabase Auth logs for the database or email error.'
-        : 'The request failed. Check your connection and try again.'));
+      const errorCode = typeof err?.code === 'string' && err.code !== '{}' ? ` (${err.code})` : '';
+      setErrorMsg(details.length ? `${details.join(' — ')}${errorCode}` : (isSignUp
+        ? `Could not create your account${errorCode}. Open Supabase Dashboard → Logs → Auth Logs and check the latest signup error.`
+        : `The request failed${errorCode}. Check your connection and try again.`));
     } finally {
       setLoading(false);
     }
