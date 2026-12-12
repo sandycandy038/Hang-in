@@ -7,7 +7,7 @@ import { supabase } from '../supabaseClient';
 import { appAsset } from '../lib/appAsset';
 import { 
   X, User, Palette, Volume2, ShieldAlert, ShieldCheck, Globe2, BellRing,
-  CheckCircle2, Type, LogOut, Users, Sparkles
+  CheckCircle2, Type, LogOut, Users, Sparkles, Trash2
 } from 'lucide-react';
 
 const PRIVACY_ITEMS = [
@@ -31,6 +31,10 @@ export default function SettingsModal({ isOpen, onClose, user, userProfile, onLo
   const [privacyMessage, setPrivacyMessage] = useState('');
   const [privacyError, setPrivacyError] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState(() => typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deleteAccountLoading, setDeleteAccountLoading] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState('');
 
   useEffect(() => {
     setProfileVisibility({ ...DEFAULT_PRIVACY, ...(userProfile?.social_links?.profile_visibility || {}) });
@@ -56,6 +60,26 @@ export default function SettingsModal({ isOpen, onClose, user, userProfile, onLo
     if (typeof Notification === 'undefined') { setNotificationPermission('unsupported'); return; }
     const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
     setNotificationPermission(permission);
+  };
+
+  const deleteAccount = async () => {
+    if (!user?.id || deleteConfirmation !== 'DELETE' || deleteAccountLoading) return;
+    setDeleteAccountLoading(true);
+    setDeleteAccountError('');
+    try {
+      const { data, error } = await supabase.functions.invoke('delete-account');
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setDeleteDialogOpen(false);
+      onClose?.();
+      await onLogout?.();
+    } catch (error) {
+      const response = error?.context;
+      const details = response && typeof response.json === 'function' ? await response.json().catch(() => null) : null;
+      setDeleteAccountError(details?.error || error.message || 'Could not delete your account.');
+    } finally {
+      setDeleteAccountLoading(false);
+    }
   };
 
   const violations = userProfile?.violations || [];
@@ -261,6 +285,15 @@ export default function SettingsModal({ isOpen, onClose, user, userProfile, onLo
                 </div>
               </div>
               <button type="button" onClick={onLogout} className="flex w-full items-center justify-between rounded-2xl border border-indigo-300/15 bg-indigo-300/[0.06] p-4 text-left transition hover:bg-indigo-300/[0.11]"><span><span className="block text-sm font-bold text-white">Switch account</span><span className="mt-1 block text-xs text-slate-400">Sign out and return to the sign-in screen to use another account.</span></span><LogOut className="h-4 w-4 shrink-0 text-indigo-200" /></button>
+              <section className="rounded-2xl border border-rose-400/20 bg-rose-500/[0.045] p-4">
+                <div className="flex items-start gap-3"><Trash2 className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" /><div><h4 className="text-sm font-black text-rose-200">Delete account</h4><p className="mt-1 text-xs leading-5 text-slate-400">Permanently delete your account and associated profile data. Server ownership must be transferred first.</p></div></div>
+                {!deleteDialogOpen ? <button type="button" onClick={() => { setDeleteAccountError(''); setDeleteConfirmation(''); setDeleteDialogOpen(true); }} className="mt-4 rounded-xl border border-rose-300/30 bg-rose-500/10 px-4 py-2.5 text-xs font-extrabold text-rose-200 transition hover:bg-rose-500/20">Delete my account</button> : <div className="mt-4 space-y-3">
+                  <p className="text-xs font-bold text-rose-100">This action is permanent. Type DELETE to confirm.</p>
+                  <input value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoComplete="off" className="w-full rounded-xl border border-rose-300/20 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-rose-300/50" aria-label="Type DELETE to confirm account deletion" />
+                  {deleteAccountError && <p role="alert" className="text-xs text-rose-200">{deleteAccountError}</p>}
+                  <div className="flex flex-wrap gap-2"><button type="button" onClick={deleteAccount} disabled={deleteConfirmation !== 'DELETE' || deleteAccountLoading} className="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-black text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-40">{deleteAccountLoading ? 'Deleting…' : 'Permanently delete account'}</button><button type="button" onClick={() => { setDeleteDialogOpen(false); setDeleteConfirmation(''); setDeleteAccountError(''); }} disabled={deleteAccountLoading} className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-white/[0.06]">Cancel</button></div>
+                </div>}
+              </section>
             </div>
           )}
 

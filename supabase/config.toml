@@ -1,2 +1,5 @@
 ﻿[functions.telegram-media]
 verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = true

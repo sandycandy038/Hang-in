@@ -32,49 +32,14 @@ export default function JoinHangModal({ isOpen, onClose, onJoined }) {
       if (!code) throw new Error('Please enter a valid invite code or link.');
 
       // 1. جلب الهانج من قاعدة البيانات عبر الكود
-      let hang = null;
-      let invite = null;
-      const { data: directHang } = await supabase.from('hangs').select('*').or(`invite_code.eq.${code},custom_invite_code.eq.${code}`).maybeSingle();
-      hang = directHang;
-      if (!hang) {
-        const { data: inviteData, error: inviteError } = await supabase.from('hang_invites').select('*').eq('code', code).maybeSingle();
-        if (inviteError) throw inviteError;
-        if (inviteData?.expires_at && new Date(inviteData.expires_at) <= new Date()) throw new Error('This invite link has expired.');
-        if (inviteData?.max_uses && Number(inviteData.use_count || 0) >= Number(inviteData.max_uses)) throw new Error('This invite link has reached its use limit.');
-        invite = inviteData;
-        if (inviteData) {
-          const { data: invitedHang, error: hangError } = await supabase.from('hangs').select('*').eq('id', inviteData.hang_id).maybeSingle();
-          if (hangError) throw hangError;
-          hang = invitedHang;
-        }
-      }
-      if (!hang) throw new Error('Invalid invite code or server not found.');
-
-      // 2. إضافة المستخدم إلى hang_members
-      const { data: banned } = await supabase.from('hang_bans').select('user_id').eq('hang_id', hang.id).eq('user_id', session.user.id).maybeSingle();
-      if (banned) throw new Error('You are banned from this server.');
-      const verificationLevel = hang.settings?.verification_level || 'basic';
-      if (verificationLevel === 'verified' && !session.user.email_confirmed_at) throw new Error('Verify your email address before joining this server.');
-      if (verificationLevel === 'established' && Date.now() - new Date(session.user.created_at).getTime() < 7 * 86400000) throw new Error('Your account must be at least 7 days old to join this server.');
-      if (hang.settings?.require_rules_acknowledgement) {
-        const { data: rulesChannel } = await supabase.from('channels').select('id').eq('hang_id', hang.id).eq('type', 'rules').limit(1).maybeSingle();
-        const { data: rules } = rulesChannel ? await supabase.from('messages').select('content').eq('hang_id', hang.id).eq('channel_id', rulesChannel.id).order('created_at', { ascending: true }).limit(8) : { data: [] };
-        const rulesText = (rules || []).map((item) => item.content).filter(Boolean).join('\n\n');
-        if (!window.confirm(`Server rules${rulesText ? `:\n\n${rulesText}` : ': Please read the rules channel.'}\n\nDo you agree to follow these rules?`)) return;
-      }
+      const { data: hang, error: resolveError } = await supabase.rpc('resolve_hang_invite', { p_code: code });
+      if (resolveError) throw resolveError;
       const { data: existing } = await supabase.from('hang_members').select('id').eq('hang_id', hang.id).eq('user_id', session.user.id).maybeSingle();
-      let joinError = null;
-      if (!existing) {
-        const { error } = await supabase.from('hang_members').insert([{ hang_id: hang.id, user_id: session.user.id, role: 'Member' }]);
-        joinError = error;
-        if (!error && invite) await supabase.from('hang_invites').update({ use_count: Number(invite.use_count || 0) + 1 }).eq('id', invite.id).eq('hang_id', hang.id);
-      }
-
-      // إذا كان منضماً مسبقاً (Unique Error) نتجاهلها
-      if (joinError && joinError.code !== '23505') {
-        throw joinError;
-      }
-
+      const requiresRules = !!hang.settings?.require_rules_acknowledgement;
+      const rulesAcknowledged = !requiresRules || window.confirm(`Server rules${hang.rules_text ? `:\n\n${hang.rules_text}` : ': Please read the rules channel.'}\n\nDo you agree to follow these rules?`);
+      if (!rulesAcknowledged) return;
+      const { error: joinError } = await supabase.rpc('redeem_hang_invite', { p_code: code, p_rules_acknowledged: true });
+      if (joinError) throw joinError;
       if (onJoined) onJoined();
       if (!existing) playSound('join');
       onClose();

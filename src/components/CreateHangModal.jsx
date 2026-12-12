@@ -50,7 +50,7 @@ export default function CreateHangModal({ isOpen, onClose, onHangCreated }) {
       }
 
       // 3. إنشاء كود دعوة عشوائي
-      const inviteCode = 'hng_' + Math.random().toString(36).substring(2, 8);
+      const inviteCode = `hng_${Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 
       // 4. إضافة الـ Hang الجديد إلى قاعدة البيانات بالأعمدة الصحيحة
       const { data: hang, error: hangError } = await supabase

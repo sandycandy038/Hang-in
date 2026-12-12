@@ -1,25 +1,51 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
-import { Sparkles, Lock, Mail, User, Shield, ArrowRight } from 'lucide-react';
+import { Sparkles, Lock, Mail, User, ArrowRight } from 'lucide-react';
 
 export default function Auth({ onLoginSuccess }) {
   const [isSignUp, setIsSignUp] = useState(false);
+  const [isResetMode, setIsResetMode] = useState(false);
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
-  const [role, setRole] = useState('Member'); // Member, Mod, Admin, Owner
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
 
   const logoUrl = `${import.meta.env.BASE_URL}hangin-icon.png`;
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsRecoveryMode(true);
+        setIsResetMode(false);
+        setIsSignUp(false);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   const handleAuth = async (e) => {
     e.preventDefault();
     setLoading(true);
     setErrorMsg('');
+    setAuthNotice('');
 
     try {
-      if (isSignUp) {
+      if (isRecoveryMode) {
+        const { data, error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        setIsRecoveryMode(false);
+        setAuthNotice('Your password has been updated. You can now sign in.');
+        if (data.user && onLoginSuccess) onLoginSuccess(data.user);
+      } else if (isResetMode) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
+        });
+        if (error) throw error;
+        setAuthNotice('Password reset email sent. Check your inbox.');
+      } else if (isSignUp) {
         // 1. إنشاء حساب جديد في Auth مع حظر الاعتماد على الإيميل لليوزر نيم
         const finalUsername = username.trim() || `Gamer_${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -27,26 +53,24 @@ export default function Auth({ onLoginSuccess }) {
           email,
           password,
           options: {
-            data: {
-              username: finalUsername,
-              role: role
-            }
+            data: { username: finalUsername }
           }
         });
 
         if (error) throw error;
 
         // 2. إضافة بيانات البروفايل والرتبة في جدول profiles
-        if (data.user) {
+        if (data.user && data.session) {
           const { error: profileError } = await supabase
             .from('profiles')
             .upsert([
               {
                 id: data.user.id,
                 username: finalUsername,
-                role: role,
+                full_name: finalUsername,
+                role: 'Member',
                 avatar_url: logoUrl,
-                stars_count: role === 'Owner' ? 100 : role === 'Admin' ? 50 : 10
+                stars_count: 10
               }
             ]);
 
@@ -56,6 +80,8 @@ export default function Auth({ onLoginSuccess }) {
           if (onLoginSuccess) {
             onLoginSuccess(data.user);
           }
+        } else if (data.user) {
+          setAuthNotice('Account created. Check your email to confirm it before signing in.');
         }
 
       } else {
@@ -92,10 +118,10 @@ export default function Auth({ onLoginSuccess }) {
             <img src={logoUrl} alt="HangIn Raccoon Logo" className="h-full w-full rounded-full object-contain brightness-0 invert" />
           </div>
           <h2 className="text-2xl font-black tracking-wide">
-            {isSignUp ? 'Join HangIn Network' : 'Welcome Back!'}
+            {isRecoveryMode ? 'Choose a new password' : isResetMode ? 'Reset your password' : isSignUp ? 'Join HangIn Network' : 'Welcome Back!'}
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            {isSignUp ? 'Create your Raccoon Profile and choose your role' : 'Enter your details to access your dashboard'}
+            {isRecoveryMode ? 'Set a secure password for your account' : isResetMode ? 'Enter your email and we will send a reset link' : isSignUp ? 'Create your Raccoon Profile' : 'Enter your details to access your dashboard'}
           </p>
         </div>
 
@@ -104,11 +130,12 @@ export default function Auth({ onLoginSuccess }) {
             {errorMsg}
           </div>
         )}
+        {authNotice && <div role="status" className="mb-4 rounded-xl border border-sky-800 bg-sky-950/50 p-3 text-center text-xs font-bold text-sky-200">{authNotice}</div>}
 
         {/* Auth Form */}
         <form onSubmit={handleAuth} className="space-y-4">
           
-          {isSignUp && (
+          {isSignUp && !isResetMode && (
             <>
               {/* Username Input */}
               <div>
@@ -123,24 +150,6 @@ export default function Auth({ onLoginSuccess }) {
                     onChange={(e) => setUsername(e.target.value)}
                     className="w-full pl-10 pr-4 py-2.5 bg-[#0d0d12] border border-[#262633] rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-slate-500"
                   />
-                </div>
-              </div>
-
-              {/* Role Selection */}
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Choose Role</label>
-                <div className="relative">
-                  <Shield className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                  <select 
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#0d0d12] border border-[#262633] rounded-xl text-sm text-white focus:outline-none focus:border-slate-500 appearance-none"
-                  >
-                    <option value="Member">Member (عضو)</option>
-                    <option value="Mod">Mod (مشرف)</option>
-                    <option value="Admin">Admin (مدير)</option>
-                    <option value="Owner">Owner (مالك هانج)</option>
-                  </select>
                 </div>
               </div>
             </>
@@ -161,9 +170,7 @@ export default function Auth({ onLoginSuccess }) {
               />
             </div>
           </div>
-
-          {/* Password Input */}
-          <div>
+          {!isResetMode && <div>
             <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Password</label>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -176,30 +183,30 @@ export default function Auth({ onLoginSuccess }) {
                 className="w-full pl-10 pr-4 py-2.5 bg-[#0d0d12] border border-[#262633] rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-slate-500"
               />
             </div>
-          </div>
-
-          {/* Submit Button */}
+          </div>}
+{/* Submit Button */}
           <button
             type="submit"
             disabled={loading}
             className="w-full py-3 mt-2 rounded-xl bg-slate-200 text-black font-extrabold text-sm hover:bg-white transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            <span>{loading ? 'Processing...' : (isSignUp ? 'Create Account' : 'Sign In')}</span>
+            <span>{loading ? 'Processing...' : (isRecoveryMode ? 'Save new password' : isResetMode ? 'Send reset link' : isSignUp ? 'Create Account' : 'Sign In')}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
         {/* Toggle Switch */}
-        <div className="mt-6 text-center text-xs text-slate-400">
-          {isSignUp ? 'Already have an account?' : "Don't have an account yet?"}{' '}
+        {!isRecoveryMode && <div className="mt-6 text-center text-xs text-slate-400">
+          {isResetMode ? 'Remembered it?' : isSignUp ? 'Already have an account?' : "Don't have an account yet?"}{' '}
           <button 
             type="button"
-            onClick={() => { setIsSignUp(!isSignUp); setErrorMsg(''); }}
+            onClick={() => { if (isResetMode) setIsResetMode(false); else setIsSignUp(!isSignUp); setErrorMsg(''); }}
             className="text-white font-bold underline hover:text-slate-300 ml-1"
           >
-            {isSignUp ? 'Sign In' : 'Sign Up'}
+            {isResetMode ? 'Back to sign in' : isSignUp ? 'Sign In' : 'Sign Up'}
           </button>
-        </div>
+        </div>}
+        {!isSignUp && !isResetMode && !isRecoveryMode && <button type="button" onClick={() => { setIsResetMode(true); setErrorMsg(''); }} className="mt-3 w-full text-center text-xs font-bold text-indigo-300 hover:text-white">Forgot password?</button>}
 
       </div>
     </div>

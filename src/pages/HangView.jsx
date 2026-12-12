@@ -677,7 +677,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
       let finalCode = customCodeInput.trim().toLowerCase().replace(/\s+/g, '-');
 
       if (!finalCode) {
-        finalCode = Math.random().toString(36).substring(2, 9);
+        finalCode = Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) => byte.toString(16).padStart(2, '0')).join('');
         
         const expiryHours = Number(options.expiryHours ?? inviteExpiryHours);
         const maxUses = Number(options.maxUses ?? inviteMaxUses);
@@ -946,13 +946,9 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
   };
 
   const handleReact = async (msg, emoji) => {
-    const reactions = msg.reactions && typeof msg.reactions === 'object' ? msg.reactions : {};
-    const users = reactions[emoji] || [];
-    const nextUsers = users.includes(user.id) ? users.filter((id) => id !== user.id) : [...users, user.id];
-    const next = { ...reactions, [emoji]: nextUsers };
-    if (!nextUsers.length) delete next[emoji];
-    const { error } = await supabase.from('messages').update({ reactions: next }).eq('id', msg.id).eq('hang_id', hangId).eq('channel_id', activeChannel.id);
-    if (error) { alert(`تعذر حفظ التفاعل. قد يحتاج جدول messages إلى عمود reactions من نوع jsonb: ${error.message}`); return; }
+    if (!hasPermission('ADD_REACTIONS')) return alert('Your server role cannot add reactions.');
+    const { data: next, error } = await supabase.rpc('toggle_hang_message_reaction', { p_message_id: msg.id, p_emoji: emoji });
+    if (error) { alert(`تعذر حفظ التفاعل: ${error.message}`); return; }
     setMessages((items) => items.map((item) => item.id === msg.id ? { ...item, reactions: next } : item));
   };
 
@@ -1007,12 +1003,12 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     try {
       let result = await supabase
         .from('messages')
-        .select(`id, content, created_at, user_id, reactions, reply_to, is_pinned, pinned_at, pinned_by, bot_id, profiles ( username, full_name, role, avatar_url, social_links, is_verified, verification_badge_color ), bot:bot_id(username, display_name, avatar_url)`)
+        .select(`id, content, created_at, edited_at, user_id, reactions, reply_to, is_pinned, pinned_at, pinned_by, bot_id, profiles ( username, full_name, role, avatar_url, social_links, is_verified, verification_badge_color ), bot:bot_id(username, display_name, avatar_url)`)
         .eq('hang_id', hangId)
         .eq('channel_id', channelId)
         .order('created_at', { ascending: true });
-      const retryWithoutReply = () => supabase.from('messages').select(`id, content, created_at, user_id, reactions, is_pinned, pinned_at, pinned_by, bot_id, profiles ( username, full_name, role, avatar_url, social_links, is_verified, verification_badge_color ), bot:bot_id(username, display_name, avatar_url)`).eq('hang_id', hangId).eq('channel_id', channelId).order('created_at', { ascending: true });
-      const retryWithoutBot = () => supabase.from('messages').select(`id, content, created_at, user_id, reactions, reply_to, is_pinned, pinned_at, pinned_by, profiles ( username, full_name, role, avatar_url, social_links, is_verified, verification_badge_color )`).eq('hang_id', hangId).eq('channel_id', channelId).order('created_at', { ascending: true });
+      const retryWithoutReply = () => supabase.from('messages').select(`id, content, created_at, edited_at, user_id, reactions, is_pinned, pinned_at, pinned_by, bot_id, profiles ( username, full_name, role, avatar_url, social_links, is_verified, verification_badge_color ), bot:bot_id(username, display_name, avatar_url)`).eq('hang_id', hangId).eq('channel_id', channelId).order('created_at', { ascending: true });
+      const retryWithoutBot = () => supabase.from('messages').select(`id, content, created_at, edited_at, user_id, reactions, reply_to, is_pinned, pinned_at, pinned_by, profiles ( username, full_name, role, avatar_url, social_links, is_verified, verification_badge_color )`).eq('hang_id', hangId).eq('channel_id', channelId).order('created_at', { ascending: true });
       if (result.error && /reply_to/i.test(result.error.message || '')) result = await retryWithoutReply();
       if (result.error && /bot_id|messages_bot_id_fkey|hang_bots/i.test(result.error.message || '')) result = await retryWithoutBot();
       if (result.error && /reply_to/i.test(result.error.message || '')) result = await supabase.from('messages').select(`id, content, created_at, user_id, reactions, profiles ( username, full_name, role, avatar_url, social_links, is_verified, verification_badge_color )`).eq('hang_id', hangId).eq('channel_id', channelId).order('created_at', { ascending: true });
@@ -1795,6 +1791,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
                             {msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                           </span>
                           {msg.is_pinned && <span title="Pinned message" className="inline-flex items-center gap-1 rounded-md bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-200"><Pin className="h-3 w-3" />Pinned</span>}
+                          {msg.edited_at && <span title={`Edited ${new Date(msg.edited_at).toLocaleString()}`} className="text-[9px] text-slate-500">(edited)</span>}
                           {thought.thought_text && <span className="inline-flex max-w-64 items-center gap-1.5 rounded-xl rounded-tl-sm border border-white/[0.08] bg-black/20 px-2 py-1 text-[10px] text-slate-300"><span className="shrink-0">{thought.thought_emoji_url ? <img src={thought.thought_emoji_url} alt="" className="h-4 w-4 object-contain" /> : thought.thought_emoji || '💭'}</span><span className="truncate">{thought.thought_text}</span></span>}
                         </div>
 

@@ -23,89 +23,36 @@ export default function InviteLanding({ user }) {
 
   const fetchInviteDetails = async () => {
     setLoading(true);
+    setError(null);
     try {
-      let targetHangId = null;
-
-      // 1. فحص ما إذا كان الرابط هو رابط خاص (Custom Vanity Code)
-      const { data: customHang } = await supabase
-        .from('hangs')
-        .select('*')
-        .eq('custom_invite_code', inviteCode)
-        .maybeSingle();
-
-      if (customHang) {
-        setHang(customHang);
-        targetHangId = customHang.id;
-      } else {
-        // 2. فحص كود الدعوة من جدول الدعوات
-        const { data: inviteData } = await supabase
-          .from('hang_invites')
-          .select('*')
-          .eq('code', inviteCode)
-          .maybeSingle();
-
-        if (inviteData) {
-          if (inviteData.expires_at && new Date(inviteData.expires_at) <= new Date()) throw new Error('This invite link has expired.');
-          if (inviteData.max_uses && Number(inviteData.use_count || 0) >= Number(inviteData.max_uses)) throw new Error('This invite link has reached its use limit.');
-          setInviteRecord(inviteData);
-          const { data: hangData } = await supabase
-            .from('hangs')
-            .select('*')
-            .eq('id', inviteData.hang_id)
-            .maybeSingle();
-            
-          setHang(hangData);
-          targetHangId = hangData?.id;
-        }
-      }
-
-      if (!targetHangId) {
-        setError('رابط الدعوة هذا غير صالحة أو انتهت صلاحيته.');
-      } else {
-        // جلب عدد الأعضاء (اختياري)
-        const { count } = await supabase.from('hang_members').select('id', { count: 'exact', head: true }).eq('hang_id', targetHangId);
-        setMemberCount(count || 0);
-      }
+      const { data, error: inviteError } = await supabase.rpc('resolve_hang_invite', { p_code: inviteCode });
+      if (inviteError) throw inviteError;
+      setHang(data);
+      setMemberCount(Number(data.member_count || 0));
     } catch (err) {
-      setError('حدث خطأ أثناء تحميل الدعوة');
+      setError(err.message || 'This invite is invalid or expired.');
     } finally {
       setLoading(false);
     }
   };
-
   const handleJoin = async () => {
     if (!user) {
-      // توجيه المستخدم لتسجيل الدخول إذا لم يكن مسجلاً
       navigate('/auth');
       return;
     }
-
-    // الانتقال مباشرة للسيرفر
-    if (hang) {
-      try {
-        const { data: banned } = await supabase.from('hang_bans').select('user_id').eq('hang_id', hang.id).eq('user_id', user.id).maybeSingle();
-        if (banned) { setError('You are banned from this server.'); return; }
-        const verificationLevel = hang.settings?.verification_level || 'basic';
-        if (verificationLevel === 'verified' && !user.email_confirmed_at) { setError('Verify your email address before joining this server.'); return; }
-        if (verificationLevel === 'established' && Date.now() - new Date(user.created_at).getTime() < 7 * 86400000) { setError('Your account must be at least 7 days old to join this server.'); return; }
-        if (hang.settings?.require_rules_acknowledgement) {
-          const { data: rulesChannel } = await supabase.from('channels').select('id').eq('hang_id', hang.id).eq('type', 'rules').limit(1).maybeSingle();
-          const { data: rules } = rulesChannel ? await supabase.from('messages').select('content').eq('hang_id', hang.id).eq('channel_id', rulesChannel.id).order('created_at', { ascending: true }).limit(8) : { data: [] };
-          const rulesText = (rules || []).map((item) => item.content).filter(Boolean).join('\n\n');
-          if (!window.confirm(`Server rules${rulesText ? `:\n\n${rulesText}` : ': Please read the rules channel.'}\n\nDo you agree to follow these rules?`)) return;
-        }
-        const { data: existing } = await supabase.from('hang_members').select('id').eq('hang_id', hang.id).eq('user_id', user.id).maybeSingle();
-        if (!existing) {
-          const { error: joinError } = await supabase.from('hang_members').insert([{ hang_id: hang.id, user_id: user.id, role: 'Member' }]);
-          if (joinError) throw joinError;
-          playSound('join');
-          if (inviteRecord) await supabase.from('hang_invites').update({ use_count: Number(inviteRecord.use_count || 0) + 1 }).eq('id', inviteRecord.id).eq('hang_id', hang.id);
-        }
-      } catch (joinError) { setError(joinError.message || 'Could not join this server.'); return; }
+    try {
+      const { data: existing } = await supabase.from('hang_members').select('id').eq('hang_id', hang.id).eq('user_id', user.id).maybeSingle();
+      const requiresRules = !!hang.settings?.require_rules_acknowledgement;
+      const rulesAcknowledged = !requiresRules || window.confirm(`Server rules${hang.rules_text ? `:\n\n${hang.rules_text}` : ': Please read the rules channel.'}\n\nDo you agree to follow these rules?`);
+      if (!rulesAcknowledged) return;
+      const { error: joinError } = await supabase.rpc('redeem_hang_invite', { p_code: inviteCode, p_rules_acknowledged: true });
+      if (joinError) throw joinError;
+      if (!existing) playSound('join');
       navigate(`/hang/${hang.id}`);
+    } catch (joinError) {
+      setError(joinError.message || 'Could not join this server.');
     }
   };
-
   const handleDismiss = () => {
     navigate('/');
   };

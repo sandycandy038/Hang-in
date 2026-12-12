@@ -44,6 +44,17 @@ Deno.serve(async (request) => {
     if (!ALLOWED_TYPES.has(file.type)) return json({ error: 'This media type is not supported.' }, 415);
     if (file.size < 1 || file.size > MAX_FILE_SIZE) return json({ error: 'Files must be between 1 byte and 20 MB.' }, 413);
 
+    const quotaResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/telegram_media_reserve_upload`, {
+      method: 'POST',
+      headers: { Authorization: authorization, apikey: anonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_bytes: file.size }),
+    });
+    if (!quotaResponse.ok) {
+      const quotaError = await quotaResponse.json().catch(() => null);
+      const message = typeof quotaError?.message === 'string' ? quotaError.message : 'Upload limit reached. Try again tomorrow.';
+      return json({ error: message }, quotaResponse.status === 401 ? 401 : 429);
+    }
+
     const telegramForm = new FormData();
     telegramForm.set('chat_id', chatId);
     telegramForm.set('document', file, file.name || 'upload');
