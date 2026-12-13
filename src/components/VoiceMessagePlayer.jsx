@@ -13,6 +13,7 @@ export default function VoiceMessagePlayer({ src, outgoing = false, compact = fa
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [failureReason, setFailureReason] = useState('');
   const progress = duration ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   useEffect(() => {
@@ -20,18 +21,34 @@ export default function VoiceMessagePlayer({ src, outgoing = false, compact = fa
     setDuration(0);
     setCurrentTime(0);
     setFailed(false);
+    setFailureReason('');
   }, [src]);
+
+  const reportPlaybackError = (audio) => {
+    setPlaying(false);
+    setFailed(true);
+    const code = audio?.error?.code;
+    const messages = {
+      1: 'Playback was interrupted.',
+      2: 'Could not download the audio. Check the Telegram media function.',
+      3: 'The audio file is damaged or could not be decoded.',
+      4: 'This browser does not support this audio format.',
+    };
+    setFailureReason(messages[code] || 'Could not load the audio file.');
+  };
 
   const togglePlayback = async () => {
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
       try {
+        if (failed) audio.load();
         setFailed(false);
+        setFailureReason('');
         await audio.play();
       } catch (error) {
         console.warn('Voice message playback failed:', error);
-        setFailed(true);
+        reportPlaybackError(audio);
       }
     } else {
       audio.pause();
@@ -60,10 +77,10 @@ export default function VoiceMessagePlayer({ src, outgoing = false, compact = fa
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => { setPlaying(false); setCurrentTime(0); if (audioRef.current) audioRef.current.currentTime = 0; }}
-        onError={() => { setPlaying(false); setFailed(true); }}
+        onError={(event) => reportPlaybackError(event.currentTarget)}
         className="sr-only"
       />
-      <button type="button" onClick={togglePlayback} disabled={failed} aria-label={playing ? 'Pause voice message' : 'Play voice message'} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-300 to-violet-500 text-[#11131c] shadow-md shadow-indigo-950/40 transition hover:scale-105 disabled:opacity-50">
+      <button type="button" onClick={togglePlayback} aria-label={failed ? 'Retry voice message' : playing ? 'Pause voice message' : 'Play voice message'} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-300 to-violet-500 text-[#11131c] shadow-md shadow-indigo-950/40 transition hover:scale-105">
         {failed ? <AlertCircle className="h-4 w-4" /> : playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
       </button>
       <div className="min-w-0 flex-1">
@@ -76,7 +93,7 @@ export default function VoiceMessagePlayer({ src, outgoing = false, compact = fa
             <span className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-indigo-300 to-violet-400" style={{ width: `${progress}%` }} />
           </span>
         </button>
-        {failed && <span role="status" className="mt-0.5 block text-[9px] font-semibold text-rose-200">Audio could not be loaded</span>}
+        {failed && <span role="status" className="mt-0.5 block text-[9px] font-semibold leading-4 text-rose-200">{failureReason}</span>}
       </div>
     </div>
   );
