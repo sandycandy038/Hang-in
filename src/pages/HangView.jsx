@@ -7,6 +7,7 @@ import ProfileAvatar from '../components/ProfileAvatar';
 import EmojiText from '../components/EmojiText';
 import EmojiPicker from '../components/EmojiPicker';
 import VoiceMessagePlayer from '../components/VoiceMessagePlayer';
+import { getMessageDateTime, getMessageDayKey, getMessageDayLabel } from '../lib/messageDates';
 import ServerBotsPanel from '../components/ServerBotsPanel';
 import { isWebsiteOwner } from '../utils/roles';
 import VerifiedBadge from '../components/VerifiedBadge';
@@ -1773,7 +1774,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
                   <p className="text-sm font-semibold">Welcome to #{activeChannel?.name}! Send the first message.</p>
                 </div>
               ) : (
-                messages.map((msg) => {
+                messages.map((msg, index) => {
                   const sender = msg.profiles || {};
                   const senderDisplay = msg.bot?.display_name || sender.full_name || sender.username || 'User';
                   const senderProfile = msg.bot ? { ...sender, id: msg.user_id, username: msg.bot.display_name || msg.bot.username, avatar_url: msg.bot.avatar_url || sender.avatar_url } : { ...sender, id: msg.user_id };
@@ -1783,18 +1784,21 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
                   const serverThought = sender.social_links?.server_profiles?.[hangId];
                   const thought = serverThought && Object.prototype.hasOwnProperty.call(serverThought, 'thought_text') ? serverThought : sender.social_links || {};
                   const lastReaction = Object.entries(msg.reactions || {}).filter(([, ids]) => ids?.includes(user?.id)).map(([emoji]) => emoji).at(-1);
+                  const showDateDivider = index === 0 || getMessageDayKey(messages[index - 1]?.created_at) !== getMessageDayKey(msg.created_at);
 
                   return (
-                    <div id={`server-message-${msg.id}`} key={msg.id || Math.random()} className="flex items-start gap-4 group relative rounded-lg px-3 py-2 hover:bg-white/[0.025]">
+                    <React.Fragment key={msg.id || `${msg.created_at}-${index}`}>
+                    {showDateDivider && <div className="flex items-center gap-3 py-3" role="separator" aria-label={getMessageDayLabel(msg.created_at)}><span className="h-px flex-1 bg-white/[0.08]" /><span className="rounded-full border border-white/[0.08] bg-[#1a1c25] px-3 py-1 text-[10px] font-bold text-slate-400 shadow-sm">{getMessageDayLabel(msg.created_at)}</span><span className="h-px flex-1 bg-white/[0.08]" /></div>}
+                    <div id={`server-message-${msg.id}`} className="flex items-start gap-4 group relative rounded-lg px-3 py-2 hover:bg-white/[0.025]">
                       <ProfileAvatar profile={senderProfile} size={64} storyBadge={!msg.bot} viewerId={user?.id} onOpenStories={onOpenStories} onClick={() => !msg.bot && navigate(`/hang/${hangId}/user/${msg.user_id}`)} rounded="rounded-full" />
 
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2 text-base">
                           <button type="button" onClick={() => !msg.bot && navigate(`/hang/${hangId}/user/${msg.user_id}`)} className={`font-extrabold ${msg.bot ? 'cursor-default' : 'hover:underline'}`} style={{ color: senderRole?.color || '#f1f5f9' }}>{senderDisplay}{msg.bot && <span className="ml-1 rounded bg-indigo-500/20 px-1 py-0.5 text-[9px] font-black uppercase text-indigo-200">Bot</span>}</button>{!msg.bot && <VerifiedBadge profile={sender} size="h-4 w-4" />}
                           {senderRole?.emoji && <span title={senderRole.name} className="text-lg leading-none">{senderRole.emoji}</span>}
-                          <span className="text-xs text-slate-500">
+                          <time dateTime={msg.created_at} title={getMessageDateTime(msg.created_at)} className="text-xs text-slate-500">
                             {msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                          </span>
+                          </time>
                           {msg.is_pinned && <span title="Pinned message" className="inline-flex items-center gap-1 rounded-md bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-200"><Pin className="h-3 w-3" />Pinned</span>}
                           {msg.edited_at && <span title={`Edited ${new Date(msg.edited_at).toLocaleString()}`} className="text-[9px] text-slate-500">(edited)</span>}
                           {thought.thought_text && <span className="inline-flex max-w-64 items-center gap-1.5 rounded-xl rounded-tl-sm border border-white/[0.08] bg-black/20 px-2 py-1 text-[10px] text-slate-300"><span className="shrink-0">{thought.thought_emoji_url ? <img src={thought.thought_emoji_url} alt="" className="h-4 w-4 object-contain" /> : thought.thought_emoji || '💭'}</span><span className="truncate">{thought.thought_text}</span></span>}
@@ -1833,6 +1837,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
                       </div>}
                       {Object.entries(msg.reactions || {}).filter(([, ids]) => ids?.length).length > 0 && <div className="flex gap-1 mt-1">{Object.entries(msg.reactions).filter(([, ids]) => ids?.length).map(([emoji, ids]) => { const custom = emoji.startsWith('custom:') ? expressions.find((item) => item.id === emoji.slice(7)) : null; return <button key={emoji} onClick={() => handleReact(msg, emoji)} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${ids.includes(user?.id) ? 'border-indigo-400 bg-indigo-500/20' : 'border-slate-700'}`}>{custom ? <img src={custom.url} alt={custom.name} className="h-4 w-4 object-contain" /> : emoji} {ids.length}</button>; })}</div>}
                     </div>
+                    </React.Fragment>
                   );
                 })
               )}

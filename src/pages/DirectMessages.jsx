@@ -10,6 +10,7 @@ import VerifiedBadge from '../components/VerifiedBadge';
 import EmojiText from '../components/EmojiText';
 import EmojiPicker from '../components/EmojiPicker';
 import VoiceMessagePlayer from '../components/VoiceMessagePlayer';
+import { getMessageDateTime, getMessageDayKey, getMessageDayLabel } from '../lib/messageDates';
 import { AVATAR_SHOP } from '../data/avatarShop';
 
 import {
@@ -1331,18 +1332,21 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
                   <p className="text-sm">No messages yet. Say hi to start chatting!</p>
                 </div>
               ) : (
-                messages.map((msg) => {
+                messages.map((msg, index) => {
                   const isMe = msg.sender_id === user.id;
                   const timeFormatted = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                  const showDateDivider = index === 0 || getMessageDayKey(messages[index - 1]?.created_at) !== getMessageDayKey(msg.created_at);
                   const isMedia = isMediaUrl(msg.text);
                   const mediaKind = getMediaKind(msg.text);
                   const isEditing = editingMsgId === msg.id;
 
                   return (
-                    <div key={msg.id} className="dm-message-row group flex items-start gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.025]">
+                    <React.Fragment key={msg.id}>
+                    {showDateDivider && <div className="flex items-center gap-3 py-3" role="separator" aria-label={getMessageDayLabel(msg.created_at)}><span className="h-px flex-1 bg-white/[0.08]" /><span className="rounded-full border border-white/[0.08] bg-[#1a1c25] px-3 py-1 text-[10px] font-bold text-slate-400 shadow-sm">{getMessageDayLabel(msg.created_at)}</span><span className="h-px flex-1 bg-white/[0.08]" /></div>}
+                    <div className="dm-message-row group flex items-start gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.025]">
                       <ProfileAvatar profile={isMe ? currentUserProfile : activePartner} size={68} onOpenStories={onOpenStories} storyBadge={!isMe} viewerId={user?.id} rounded="rounded-full" />
                       <div className="min-w-0 flex-1">
-                      <div className="mb-2 flex items-center gap-2"><span className="text-lg font-extrabold text-slate-100">{isMe ? getDisplayName(currentUserProfile) : getDisplayName(activePartner)}</span><VerifiedBadge profile={isMe ? currentUserProfile : activePartner} size="h-4 w-4" /><span className="text-xs text-slate-500">{timeFormatted}</span></div>
+                      <div className="mb-2 flex items-center gap-2"><span className="text-lg font-extrabold text-slate-100">{isMe ? getDisplayName(currentUserProfile) : getDisplayName(activePartner)}</span><VerifiedBadge profile={isMe ? currentUserProfile : activePartner} size="h-4 w-4" /><time dateTime={msg.created_at} title={getMessageDateTime(msg.created_at)} className="text-xs text-slate-500">{timeFormatted}</time></div>
                       <div className={`dm-message-body relative flex items-start gap-2 max-w-2xl ${isMe ? 'dm-message-mine' : 'dm-message-theirs'}`}>
                         {/* أزرار الإجراءات */}
                         <div
@@ -1430,6 +1434,7 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
                       </div>
                       </div>
                     </div>
+                    </React.Fragment>
                   );
                 })
               )}
