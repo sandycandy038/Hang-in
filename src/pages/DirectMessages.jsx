@@ -9,6 +9,7 @@ import ProfileAvatar from '../components/ProfileAvatar';
 import VerifiedBadge from '../components/VerifiedBadge';
 import EmojiText from '../components/EmojiText';
 import EmojiPicker from '../components/EmojiPicker';
+import VoiceMessagePlayer from '../components/VoiceMessagePlayer';
 import { AVATAR_SHOP } from '../data/avatarShop';
 
 import {
@@ -1086,7 +1087,11 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       voiceStreamRef.current = stream;
-      const supportedTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+      const isAppleWebKit = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isSafari = isAppleWebKit || (/Safari/i.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg/i.test(navigator.userAgent));
+      const supportedTypes = isSafari
+        ? ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']
+        : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
       const mimeType = supportedTypes.find((type) => MediaRecorder.isTypeSupported?.(type));
       const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       const chunks = [];
@@ -1409,7 +1414,7 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
                             </div>
                           ) : isMedia ? (
                             <div className="max-w-xs overflow-hidden rounded-xl sm:max-w-sm">
-                              {mediaKind === 'audio' ? <div className="flex min-w-64 items-center gap-3 rounded-2xl border border-indigo-300/15 bg-indigo-400/[0.07] p-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-400/15 text-indigo-200"><Mic className="h-4 w-4" /></span><audio src={msg.text} controls preload="metadata" className="h-10 min-w-0 flex-1" aria-label="Voice message" /></div>
+                              {mediaKind === 'audio' ? <VoiceMessagePlayer src={msg.text} outgoing={msg.sender_id === user?.id} compact />
                                 : mediaKind === 'video' ? <video src={msg.text} controls playsInline className="max-h-80 w-full rounded-xl" />
                                   : <img src={msg.text} alt="Media content" className="max-h-80 w-full cursor-pointer rounded-xl object-cover transition-opacity hover:opacity-95" onClick={() => window.open(msg.text, '_blank')} />}
                             </div>

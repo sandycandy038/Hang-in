@@ -6,6 +6,7 @@ import ChatMediaPicker from '../components/ChatMediaPicker';
 import ProfileAvatar from '../components/ProfileAvatar';
 import EmojiText from '../components/EmojiText';
 import EmojiPicker from '../components/EmojiPicker';
+import VoiceMessagePlayer from '../components/VoiceMessagePlayer';
 import ServerBotsPanel from '../components/ServerBotsPanel';
 import { isWebsiteOwner } from '../utils/roles';
 import VerifiedBadge from '../components/VerifiedBadge';
@@ -1213,7 +1214,11 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       voiceMessageStreamRef.current = stream;
-      const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+      const isAppleWebKit = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isSafari = isAppleWebKit || (/Safari/i.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg/i.test(navigator.userAgent));
+      const types = isSafari
+        ? ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']
+        : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
       const mimeType = types.find((type) => MediaRecorder.isTypeSupported?.(type));
       const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       const chunks = [];
@@ -1343,7 +1348,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
     const suffix = part.slice(cleanUrl.length);
     let telegramType = '';
     try { const parsedUrl = new URL(cleanUrl); if (parsedUrl.pathname.endsWith('/telegram-media')) telegramType = parsedUrl.searchParams.get('type') || ''; } catch { /* regular external URL */ }
-    if (telegramType.startsWith('audio/') || /\.(mp3|m4a|ogg|wav|aac|flac)(\?.*)?$/i.test(cleanUrl)) return <React.Fragment key={index}><audio src={cleanUrl} controls preload="metadata" className="my-2 h-10 w-full max-w-sm" aria-label="Voice message" />{suffix}</React.Fragment>;
+    if (telegramType.startsWith('audio/') || /\.(mp3|m4a|ogg|wav|aac|flac)(\?.*)?$/i.test(cleanUrl)) return <React.Fragment key={index}><VoiceMessagePlayer src={cleanUrl} compact />{suffix}</React.Fragment>;
     if (telegramType.startsWith('video/') || /\.(mp4|webm|mov)(\?.*)?$/i.test(cleanUrl)) return <React.Fragment key={index}><video src={cleanUrl} controls playsInline className="mt-2 max-h-80 max-w-full rounded-xl" />{suffix}</React.Fragment>;
     if (telegramType.startsWith('image/') || /\.(png|jpe?g|gif|webp)(\?.*)?$/i.test(cleanUrl)) return <React.Fragment key={index}><img src={cleanUrl} alt="Shared media" className="mt-2 max-h-80 max-w-full rounded-xl object-contain" />{suffix}</React.Fragment>;
     return <React.Fragment key={index}><a href={cleanUrl} target="_blank" rel="noreferrer" className="text-indigo-300 underline underline-offset-2">{cleanUrl}</a>{suffix}</React.Fragment>;

@@ -41,7 +41,8 @@ Deno.serve(async (request) => {
     catch { return json({ error: 'Upload must use multipart form data.' }, 400); }
     const file = form.get('file');
     if (!(file instanceof File)) return json({ error: 'No file was supplied.' }, 400);
-    if (!ALLOWED_TYPES.has(file.type)) return json({ error: 'This media type is not supported.' }, 415);
+    const mediaType = file.type.split(';', 1)[0].trim().toLowerCase();
+    if (!ALLOWED_TYPES.has(mediaType)) return json({ error: 'This media type is not supported.' }, 415);
     if (file.size < 1 || file.size > MAX_FILE_SIZE) return json({ error: 'Files must be between 1 byte and 20 MB.' }, 413);
 
     const quotaResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/telegram_media_reserve_upload`, {
@@ -91,14 +92,14 @@ Deno.serve(async (request) => {
 
     const publicUrl = new URL(`${supabaseUrl}/functions/v1/telegram-media`);
     publicUrl.searchParams.set('file_id', storedFile.file_id);
-    publicUrl.searchParams.set('type', file.type);
+    publicUrl.searchParams.set('type', mediaType);
     publicUrl.searchParams.set('name', file.name || 'upload');
     return json({ url: publicUrl.toString(), file_id: storedFile.file_id, type: file.type });
   }
 
   if (request.method === 'GET' || request.method === 'HEAD') {
     const fileId = new URL(request.url).searchParams.get('file_id');
-    const contentType = new URL(request.url).searchParams.get('type') || 'application/octet-stream';
+    const contentType = (new URL(request.url).searchParams.get('type') || 'application/octet-stream').split(';', 1)[0].trim().toLowerCase();
     const name = new URL(request.url).searchParams.get('name') || 'media';
     if (!fileId || fileId.length > 1024) return json({ error: 'A valid file id is required.' }, 400);
     if (!ALLOWED_TYPES.has(contentType)) return json({ error: 'This media type is not supported.' }, 415);

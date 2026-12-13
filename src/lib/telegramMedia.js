@@ -5,7 +5,8 @@ const ALLOWED_MEDIA_TYPES = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quick
 
 export async function uploadToTelegram(file, { name } = {}) {
   if (!file) throw new Error('Choose a file to upload.');
-  if (!ALLOWED_MEDIA_TYPES.test(file.type || '')) {
+  const mediaType = (file.type || '').split(';', 1)[0].trim();
+  if (!ALLOWED_MEDIA_TYPES.test(mediaType)) {
     throw new Error('Supported files: JPG, PNG, WEBP, GIF, MP4, WEBM, MOV, MP3, M4A, OGG, WAV, AAC, and FLAC.');
   }
   if (file.size > MAX_TELEGRAM_DOWNLOAD_BYTES) {
