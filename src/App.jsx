@@ -142,7 +142,7 @@ function MainLayout() {
     setIsWhatsNewOpen(false);
   };
 
-  const logoUrl = `${import.meta.env.BASE_URL}hangin-icon.png`;
+  const logoUrl = `${import.meta.env.BASE_URL}${theme.mode === 'dark' ? 'whitelogo.png' : 'hangin-icon.png'}`;
 
   useEffect(() => {
     // 1️⃣ جلب ألسيشن الحالي وقائمته
@@ -335,7 +335,7 @@ function MainLayout() {
       >
         <Link to="/" className="flex items-center gap-3 group">
           <div className="w-10 h-10 rounded-full border-2 border-slate-600 bg-black/20 overflow-hidden flex items-center justify-center p-0.5 group-hover:border-slate-300 transition-all shadow-md">
-            <img src={logoUrl} alt="HangIn Logo" className="h-full w-full rounded-full object-contain brightness-0 invert" />
+            <img src={logoUrl} alt="HangIn Logo" className={`h-full w-full rounded-full object-contain ${theme.mode === 'dark' ? 'brightness-0 invert' : ''}`} />
           </div>
           <div className="flex flex-col">
             <span className="text-xl font-extrabold tracking-wide text-white group-hover:opacity-80 transition-opacity">
