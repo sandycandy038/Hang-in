@@ -1,10 +1,12 @@
 ﻿import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import i18n from '../i18n';
 import { playSound } from '../lib/soundEffects';
 import ChatMediaPicker from '../components/ChatMediaPicker';
 import ProfileAvatar from '../components/ProfileAvatar';
 import EmojiText from '../components/EmojiText';
+import MessageTranslation from '../components/MessageTranslation';
 import EmojiPicker from '../components/EmojiPicker';
 import ServerBotsPanel from '../components/ServerBotsPanel';
 import VerifiedBadge from '../components/VerifiedBadge';
@@ -1720,6 +1722,7 @@ export default function HangView({ user, userProfile, onHangJoined, onLeave, onO
                           <div className="text-sm leading-6 whitespace-pre-wrap break-words text-[#dbdee1]">
                             {renderMessageContent(msg.content)}
                           </div>
+                          {!isMe && <MessageTranslation text={msg.content || ''} targetLanguage={userProfile?.social_links?.message_translation_language || i18n.resolvedLanguage || 'en'} />}
                           </>
                         )}
                       </div>

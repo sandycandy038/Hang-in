@@ -131,6 +131,19 @@ const settingsTranslations = {
 };
 Object.entries(settingsTranslations).forEach(([language, values]) => Object.assign(shared[language], values));
 
+Object.assign(shared.en, {
+  message_translation_language: 'Translate messages to',
+  message_translation_help: 'Choose the language used by the Translate button under incoming messages.',
+  translate_message: 'Translate', hide_translation: 'Hide translation', translating_message: 'Translating…',
+  translation_unavailable: 'Could not translate this message. Try again later.',
+});
+Object.assign(shared.ar, {
+  message_translation_language: 'ترجمة الرسائل إلى',
+  message_translation_help: 'اختاري اللغة التي يستخدمها زر الترجمة أسفل الرسائل الواردة.',
+  translate_message: 'ترجمة', hide_translation: 'إخفاء الترجمة', translating_message: 'جارٍ الترجمة…',
+  translation_unavailable: 'تعذرت ترجمة هذه الرسالة. حاولي مرة أخرى لاحقًا.',
+});
+
 const notificationTranslations = {
   en: { notifications: 'Notifications', unread_count: '{{count}} unread', all_caught_up: 'You are all caught up.', mark_all_read: 'Mark all as read', close: 'Close', loading: 'Loading...', no_notifications: 'No notifications yet.', notification_settings_help: 'Choose how you want to be notified about activity on your account.', browser_notifications: 'Browser notifications', browser_notifications_help: 'Show desktop notifications while HangIn is open in another tab or running in the background. Browser permission is required.', permission_status: 'Permission', permission_granted: 'Allowed', permission_default: 'Not enabled', permission_denied: 'Blocked', permission_unsupported: 'Not supported by this browser', browser_notifications_enabled: 'Browser notifications enabled', enable_browser_notifications: 'Enable browser notifications', in_app_notifications: 'In-app notifications', in_app_notifications_help: 'Mentions, direct messages, friend requests, and best-friend updates appear in the bell at the top of the page.' },
   ar: { notifications: 'الإشعارات', unread_count: '{{count}} غير مقروء', all_caught_up: 'لا توجد إشعارات جديدة.', mark_all_read: 'تحديد الكل كمقروء', close: 'إغلاق', loading: 'جارٍ التحميل...', no_notifications: 'لا توجد إشعارات بعد.', notification_settings_help: 'اختاري طريقة إشعارك بالنشاط على حسابك.', browser_notifications: 'إشعارات المتصفح', browser_notifications_help: 'تظهر إشعارات الجهاز عندما يكون الموقع مفتوحًا في تبويب آخر أو يعمل في الخلفية. يلزم منح إذن المتصفح.', permission_status: 'الإذن', permission_granted: 'مسموح', permission_default: 'غير مفعّل', permission_denied: 'محظور', permission_unsupported: 'المتصفح لا يدعم ذلك', browser_notifications_enabled: 'إشعارات المتصفح مفعّلة', enable_browser_notifications: 'تفعيل إشعارات المتصفح', in_app_notifications: 'إشعارات داخل الموقع', in_app_notifications_help: 'ستظهر المنشنات والرسائل الخاصة وطلبات الصداقة وتحديثات البيست فريند في الجرس أعلى الصفحة.' },

@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import i18n from '../i18n';
 import { uploadToTelegram } from '../lib/telegramMedia';
 import { isPenaltyActive } from '../utils/penaltyUtils';
+import { getDisplayedPresenceStatus } from '../utils/presence';
 import { GIPHY_API_KEY } from '../utils/giphy';
 import ProfileAvatar from '../components/ProfileAvatar';
 import VerifiedBadge from '../components/VerifiedBadge';
 import EmojiText from '../components/EmojiText';
+import MessageTranslation from '../components/MessageTranslation';
 import EmojiPicker from '../components/EmojiPicker';
 import { AVATAR_SHOP } from '../data/avatarShop';
 
@@ -87,11 +90,23 @@ const REPORT_REASONS = [
 // ==========================================
 // 1. المكون الفرعي: UserProfileModal
 // ==========================================
-function UserProfileModal({ isOpen, onClose, targetUser, currentUser, onOpenDM, onReportUser }) {
+function UserProfileModal({ isOpen, onClose, targetUser, currentUser, onOpenDM, onReportUser, onlineUserIds }) {
   const navigate = useNavigate();
   const [friendshipData, setFriendshipData] = useState(null);
   const [loadingStatus, setLoadingStatus] = useState(false);
   const [showDropdownMenu, setShowDropdownMenu] = useState(false);
+  const [latestSocialLinks, setLatestSocialLinks] = useState(null);
+
+  useEffect(() => {
+    if (!isOpen || !targetUser?.id) return undefined;
+    let cancelled = false;
+    setLatestSocialLinks(null);
+    supabase.from('profiles').select('social_links').eq('id', targetUser.id).maybeSingle()
+      .then(({ data, error }) => {
+        if (!cancelled && !error && data) setLatestSocialLinks(data.social_links || {});
+      });
+    return () => { cancelled = true; };
+  }, [isOpen, targetUser?.id]);
 
   useEffect(() => {
     if (isOpen && targetUser && currentUser) {
@@ -181,6 +196,10 @@ function UserProfileModal({ isOpen, onClose, targetUser, currentUser, onOpenDM, 
   const canSeeProfileField = (field) => isSelf || profileVisibility[field] === 'everyone' || (profileVisibility[field] === 'friends' && friendshipData?.status === 'accepted');
   const statusNote = canSeeProfileField('mood') ? targetUser.status_note || targetUser.status || '' : '';
   const customTitle = targetUser.custom_title || 'MEMBER';
+  const displayedPresenceStatus = getDisplayedPresenceStatus({
+    ...targetUser,
+    social_links: latestSocialLinks || targetUser.social_links || {},
+  }, onlineUserIds);
   const accentColor = targetUser.accent_color || '#6366f1';
   const bannerUrl = targetUser.banner_url || null;
   const joinedDate = targetUser.created_at
@@ -259,7 +278,7 @@ function UserProfileModal({ isOpen, onClose, targetUser, currentUser, onOpenDM, 
                 </button>
               )}
 
-              {canSeeProfileField('status') && <div className="absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-slate-900 pointer-events-none" style={{ backgroundColor: ({ online: '#43b581', idle: '#faa61a', dnd: '#f04747', offline: '#747f8d' })[targetUser.social_links?.presence_status || 'online'] }} />}
+              {canSeeProfileField('status') && <div className="absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-slate-900 pointer-events-none" style={{ backgroundColor: ({ online: '#43b581', idle: '#faa61a', dnd: '#f04747', offline: '#747f8d' })[displayedPresenceStatus] }} />}
             </div>
 
             <div
@@ -388,7 +407,7 @@ function UserProfileModal({ isOpen, onClose, targetUser, currentUser, onOpenDM, 
 // ==========================================
 // 2. المكون الرئيسي: DirectMessages
 // ==========================================
-export default function DirectMessages({ user, onOpenStories }) {
+export default function DirectMessages({ user, onOpenStories, onlineUserIds = new Set() }) {
   const navigate = useNavigate();
   const [usersList, setUsersList] = useState([]);
   const [activePartner, setActivePartner] = useState(null);
@@ -1312,6 +1331,7 @@ export default function DirectMessages({ user, onOpenStories }) {
                           ) : (
                             <div>
                               {renderDirectText(msg.text)}
+                              {!isMe && <MessageTranslation text={msg.text || ''} targetLanguage={currentUserProfile?.social_links?.message_translation_language || i18n.resolvedLanguage || 'en'} />}
                               {msg.is_edited && (
                                 <span className="text-[10px] opacity-60 ml-2 italic">(edited)</span>
                               )}
@@ -1749,6 +1769,7 @@ export default function DirectMessages({ user, onOpenStories }) {
             setReportingMsgId('PROFILE_REPORT');
             setReportingTargetUser(u);
           }}
+          onlineUserIds={onlineUserIds}
         />
       )}
     </div>

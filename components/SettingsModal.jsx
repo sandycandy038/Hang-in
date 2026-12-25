@@ -23,6 +23,7 @@ export default function SettingsModal({ isOpen, onClose, user, userProfile, onLo
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState('theme');
   const [languageQuery, setLanguageQuery] = useState('');
+  const [messageTranslationLanguage, setMessageTranslationLanguage] = useState('en');
   const [profileVisibility, setProfileVisibility] = useState(DEFAULT_PRIVACY);
   const [storyAudience, setStoryAudience] = useState('everyone');
   const [privacySaving, setPrivacySaving] = useState(false);
@@ -33,7 +34,21 @@ export default function SettingsModal({ isOpen, onClose, user, userProfile, onLo
   useEffect(() => {
     setProfileVisibility({ ...DEFAULT_PRIVACY, ...(userProfile?.social_links?.profile_visibility || {}) });
     setStoryAudience(userProfile?.social_links?.story_audience_default || 'everyone');
+    setMessageTranslationLanguage(userProfile?.social_links?.message_translation_language || i18n.resolvedLanguage || i18n.language || 'en');
   }, [userProfile?.social_links]);
+
+  const saveMessageTranslationLanguage = async (nextLanguage) => {
+    setMessageTranslationLanguage(nextLanguage);
+    if (!user?.id) return;
+    const social_links = { ...(userProfile?.social_links || {}), message_translation_language: nextLanguage };
+    const { error } = await supabase.from('profiles').update({ social_links }).eq('id', user.id);
+    if (error) {
+      setMessageTranslationLanguage(userProfile?.social_links?.message_translation_language || language);
+      return;
+    }
+    window.dispatchEvent(new Event('hangin-profile-updated'));
+    onProfileUpdated?.();
+  };
 
   const savePrivacy = async () => {
     if (!user?.id || privacySaving) return;
@@ -204,6 +219,13 @@ export default function SettingsModal({ isOpen, onClose, user, userProfile, onLo
 
           {activeTab === 'language' && (
             <section className="space-y-5">
+              <div className="rounded-2xl border border-indigo-300/15 bg-indigo-300/[0.04] p-4">
+                <h3 className="text-sm font-black">{t('message_translation_language')}</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-400">{t('message_translation_help')}</p>
+                <select value={messageTranslationLanguage} onChange={(event) => saveMessageTranslationLanguage(event.target.value)} className="mt-3 w-full rounded-xl border border-white/10 bg-[#171922] px-3 py-3 text-sm text-white outline-none focus:border-indigo-400/50">
+                  {LANGUAGE_CODES.filter((code) => code !== 'he' && !code.startsWith('he-')).map((code) => <option key={code} value={code}>{getLanguageName(code, language)} ({code})</option>)}
+                </select>
+              </div>
               <div>
                 <h3 className="text-xl font-black">{t('choose_language')}</h3>
                 <p className="mt-1 text-xs text-slate-400">{t('language_help')}</p>

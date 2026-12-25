@@ -6,6 +6,7 @@ import {
   Heart, Plus, Trash2, ListChecks, ImagePlus, GripVertical
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
+import { getDisplayedPresenceStatus } from '../utils/presence';
 import { playSound } from '../lib/soundEffects';
 import { uploadToTelegram } from '../lib/telegramMedia';
 import { AVATAR_SHOP } from '../data/avatarShop';
@@ -90,7 +91,7 @@ const Icons = {
   )
 };
 
-export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
+export default function Profile({ user, onLogout, viewUserId, viewHangId, onlineUserIds = new Set() }) {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -169,6 +170,7 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
     boxShadow: `0 12px 38px -26px ${primaryColor}cc, inset 0 1px 0 color-mix(in srgb, ${accentColor} 25%, transparent)`,
   };
   const canViewField = (field) => !isViewingOther || profileVisibility[field] === 'everyone' || (profileVisibility[field] === 'friends' && viewerIsFriend);
+  const displayedPresenceStatus = getDisplayedPresenceStatus({ id: viewUserId || userId, social_links: baseSocialLinks }, onlineUserIds);
 
   const saveWishlist = async (nextWishlist) => {
     if (!userId || isViewingOther) return;
@@ -585,7 +587,7 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
                 {PROFILE_DECORATIONS.find((item) => item.id === avatarDecoration)?.src && (
                   <img src={PROFILE_DECORATIONS.find((item) => item.id === avatarDecoration).src} alt={`${PROFILE_DECORATIONS.find((item) => item.id === avatarDecoration).name} avatar frame`} className="pointer-events-none absolute inset-0 z-[2] h-full w-full object-contain drop-shadow-xl" />
                 )}
-                {canViewField('status') && <span className="absolute bottom-1 right-0 z-[3] h-4 w-4 rounded-full border-[3px] border-[#11131d]" style={{ backgroundColor: ({ online: '#43b581', idle: '#faa61a', dnd: '#f04747', offline: '#747f8d' })[presenceStatus] || '#43b581' }} title={presenceStatus} />}
+                {canViewField('status') && <span className="absolute bottom-1 right-0 z-[3] h-4 w-4 rounded-full border-[3px] border-[#11131d]" style={{ backgroundColor: ({ online: '#43b581', idle: '#faa61a', dnd: '#f04747', offline: '#747f8d' })[displayedPresenceStatus] }} title={displayedPresenceStatus} />}
               </div>
 
               <div className="min-w-0 pb-1 sm:pb-2">
@@ -644,7 +646,7 @@ export default function Profile({ user, onLogout, viewUserId, viewHangId }) {
 
         <section className="flex items-center gap-4 rounded-[26px] border p-5 sm:p-6 lg:col-span-4" style={profileSurfaceStyle}>
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: `linear-gradient(135deg, ${primaryColor}, ${accentColor})` }}><CalendarDays className="h-5 w-5 text-white" /></span>
-          <div><p className="text-[9px] font-black uppercase tracking-[0.16em]" style={{ color: accentColor }}>MEMBER SINCE</p><p className="mt-1 text-sm font-extrabold text-white">{accountCreatedAt ? new Date(accountCreatedAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'HangIn member'}</p><p className="mt-1 text-xs text-slate-400">Part of the community</p>{canViewField('status') && <p className="mt-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: ({ online: '#43b581', idle: '#faa61a', dnd: '#f04747', offline: '#94a3b8' })[presenceStatus] }}>{presenceStatus === 'dnd' ? 'Do not disturb' : presenceStatus}</p>}</div>
+          <div><p className="text-[9px] font-black uppercase tracking-[0.16em]" style={{ color: accentColor }}>MEMBER SINCE</p><p className="mt-1 text-sm font-extrabold text-white">{accountCreatedAt ? new Date(accountCreatedAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'HangIn member'}</p><p className="mt-1 text-xs text-slate-400">Part of the community</p>{canViewField('status') && <p className="mt-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: ({ online: '#43b581', idle: '#faa61a', dnd: '#f04747', offline: '#94a3b8' })[displayedPresenceStatus] }}>{displayedPresenceStatus === 'dnd' ? 'Do not disturb' : displayedPresenceStatus}</p>}</div>
         </section>
       </div>}
 

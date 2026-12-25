@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, NavLink, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Compass, MessageSquare, ShieldAlert, PlusCircle, LogIn, Settings, Link2, ShoppingBag, Coins, X, Check, Sparkles, Heart, BookOpen, Bot } from 'lucide-react';
 import { supabase } from './supabaseClient';
+import { getDisplayedPresenceStatus } from './utils/presence';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 
 // الاستدعاءات الخاصة بالصفحات والمكونات
@@ -93,9 +94,9 @@ function AvatarShop({ userId, userProfile, onClose, onUpdated }) {
   </div>;
 }
 
-function UserProfileRoute({ user, onLogout }) {
+function UserProfileRoute({ user, onLogout, onlineUserIds }) {
   const { userId, hangId } = useParams();
-  return <Profile user={user} onLogout={onLogout} viewUserId={userId} viewHangId={hangId} />;
+  return <Profile user={user} onLogout={onLogout} viewUserId={userId} viewHangId={hangId} onlineUserIds={onlineUserIds} />;
 }
 
 function MainLayout() {
@@ -107,6 +108,7 @@ function MainLayout() {
 
   const [session, setSession] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
+  const [onlineUserIds, setOnlineUserIds] = useState(() => new Set());
   const [hangsList, setHangsList] = useState([]);
   const [unreadDmsCount, setUnreadDmsCount] = useState(0);
 
@@ -155,6 +157,41 @@ function MainLayout() {
 
     return () => subscription.unsubscribe();
   }, [navigate, location.pathname]);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) {
+      setOnlineUserIds(new Set());
+      return undefined;
+    }
+
+    let disposed = false;
+    const channel = supabase.channel('hangin-app-presence', { config: { presence: { key: userId } } });
+    const syncOnlineUsers = () => {
+      const state = channel.presenceState() || {};
+      if (!disposed) {
+        setOnlineUserIds(new Set(Object.entries(state).filter(([, entries]) => Array.isArray(entries) && entries.length > 0).map(([id]) => id)));
+      }
+    };
+
+    channel
+      .on('presence', { event: 'sync' }, syncOnlineUsers)
+      .on('presence', { event: 'join' }, syncOnlineUsers)
+      .on('presence', { event: 'leave' }, syncOnlineUsers)
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await channel.track({ user_id: userId, connected_at: new Date().toISOString() });
+          syncOnlineUsers();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          syncOnlineUsers();
+        }
+      });
+
+    return () => {
+      disposed = true;
+      void supabase.removeChannel(channel);
+    };
+  }, [session?.user?.id]);
 
   // 📡 الاشتراك في التحديثات اللحظية (Realtime) لجدول الأعضاء والسيرفرات والرسائل
   useEffect(() => {
@@ -394,7 +431,7 @@ function MainLayout() {
                 style={{ borderColor: theme.accentColor }}
               >
                 <img src={userProfile?.avatar_url || logoUrl} alt="Avatar" className="w-full h-full object-cover" />
-                <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#15151c]" style={{ backgroundColor: ({ online: '#43b581', idle: '#faa61a', dnd: '#f04747', offline: '#747f8d' })[userProfile?.social_links?.presence_status || 'online'] }} />
+                <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#15151c]" style={{ backgroundColor: ({ online: '#43b581', idle: '#faa61a', dnd: '#f04747', offline: '#747f8d' })[getDisplayedPresenceStatus({ ...userProfile, id: session.user.id }, onlineUserIds)] }} />
               </div>
               </Link>
               <button type="button" onClick={() => setIsPresenceMenuOpen((open) => !open)} className="absolute bottom-0 right-0 z-10 h-5 w-5 rounded-full" title="Change your status" aria-label="Change your status" />
@@ -458,13 +495,13 @@ function MainLayout() {
           <Routes>
             <Route path="/" element={<Explore logo={logoUrl} onHangJoined={handleHangAdded} />} />
             <Route path="/hang/:hangId" element={<HangView user={session?.user} userProfile={userProfile} onLeave={handleHangAdded} onOpenStories={openStoriesFor} />} />
-            <Route path="/dms" element={<DirectMessages user={session?.user} onOpenStories={openStoriesFor} />} />
+            <Route path="/dms" element={<DirectMessages user={session?.user} onOpenStories={openStoriesFor} onlineUserIds={onlineUserIds} />} />
             <Route path="/classified-admin" element={<ClassifiedAdmin userProfile={userProfile} />} />
             <Route path="/site-admin" element={<SiteAdminConsole userProfile={userProfile} />} />
             <Route path="/auth" element={<Auth />} />
-<Route path="/profile" element={<Profile user={session?.user} onLogout={handleLogout} />} />
-            <Route path="/user/:userId" element={<UserProfileRoute user={session?.user} onLogout={handleLogout} />} />
-            <Route path="/hang/:hangId/user/:userId" element={<UserProfileRoute user={session?.user} onLogout={handleLogout} />} />
+<Route path="/profile" element={<Profile user={session?.user} onLogout={handleLogout} onlineUserIds={onlineUserIds} />} />
+            <Route path="/user/:userId" element={<UserProfileRoute user={session?.user} onLogout={handleLogout} onlineUserIds={onlineUserIds} />} />
+            <Route path="/hang/:hangId/user/:userId" element={<UserProfileRoute user={session?.user} onLogout={handleLogout} onlineUserIds={onlineUserIds} />} />
             <Route path="/invite/:inviteCode" element={<InviteLanding user={session?.user} onJoined={handleHangAdded} />} />
           </Routes>
         </main>

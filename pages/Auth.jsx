@@ -1,6 +1,10 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { Sparkles, Lock, Mail, User, Shield, ArrowRight } from 'lucide-react';
+import TurnstileCaptcha from '../components/TurnstileCaptcha';
+
+const COMMUNITY_GOAL = 50000;
+const TURNSTILE_CONFIGURED = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY);
 
 export default function Auth({ onLoginSuccess }) {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -10,6 +14,20 @@ export default function Auth({ onLoginSuccess }) {
   const [role, setRole] = useState('Member'); // Member, Mod, Admin, Owner
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const [userCount, setUserCount] = useState(null);
+
+  const loadUserCount = useCallback(async () => {
+    const { data, error } = await supabase.rpc('get_signup_user_count');
+    if (!error && data !== null) setUserCount(Number(data));
+  }, []);
+
+  useEffect(() => {
+    void loadUserCount();
+    const timer = window.setInterval(loadUserCount, 30000);
+    return () => window.clearInterval(timer);
+  }, [loadUserCount]);
 
   const logoUrl = '/hangin-icon.png';
 
@@ -17,6 +35,12 @@ export default function Auth({ onLoginSuccess }) {
     e.preventDefault();
     setLoading(true);
     setErrorMsg('');
+
+    if (!TURNSTILE_CONFIGURED || !captchaToken) {
+      setErrorMsg('Complete the CAPTCHA challenge before continuing.');
+      setLoading(false);
+      return;
+    }
 
     try {
       if (isSignUp) {
@@ -27,6 +51,7 @@ export default function Auth({ onLoginSuccess }) {
           email,
           password,
           options: {
+            captchaToken,
             data: {
               username: finalUsername,
               role: role
@@ -63,6 +88,7 @@ export default function Auth({ onLoginSuccess }) {
         const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
+          options: { captchaToken },
         });
 
         if (error) throw error;
@@ -76,6 +102,8 @@ export default function Auth({ onLoginSuccess }) {
       setErrorMsg(err.message);
     } finally {
       setLoading(false);
+      setCaptchaToken('');
+      setCaptchaResetKey((value) => value + 1);
     }
   };
 
@@ -97,6 +125,11 @@ export default function Auth({ onLoginSuccess }) {
           <p className="text-xs text-slate-400 mt-1">
             {isSignUp ? 'Create your Raccoon Profile and choose your role' : 'Enter your details to access your dashboard'}
           </p>
+        </div>
+
+        <div className="mb-5 rounded-xl border border-indigo-300/15 bg-indigo-300/[0.05] px-4 py-3 text-center">
+          <p className="text-xs font-bold text-indigo-100">Join our 50,000 member community</p>
+          <p className="mt-1 text-[11px] text-slate-400">{userCount === null ? 'Loading member count…' : `${new Intl.NumberFormat().format(userCount)} / ${new Intl.NumberFormat().format(COMMUNITY_GOAL)} accounts joined`}</p>
         </div>
 
         {errorMsg && (
@@ -178,10 +211,12 @@ export default function Auth({ onLoginSuccess }) {
             </div>
           </div>
 
+          <TurnstileCaptcha onToken={setCaptchaToken} resetKey={captchaResetKey} />
+
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !TURNSTILE_CONFIGURED || !captchaToken}
             className="w-full py-3 mt-2 rounded-xl bg-slate-200 text-black font-extrabold text-sm hover:bg-white transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <span>{loading ? 'Processing...' : (isSignUp ? 'Create Account' : 'Sign In')}</span>
