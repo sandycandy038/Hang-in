@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
-import { Sparkles, Lock, Mail, User, Shield, ArrowRight } from 'lucide-react';
+import { Sparkles, Lock, Mail, User, Shield, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import TurnstileCaptcha from '../components/TurnstileCaptcha';
 
 const COMMUNITY_GOAL = 50000;
@@ -10,6 +10,7 @@ export default function Auth({ onLoginSuccess }) {
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState('');
   const [role, setRole] = useState('Member'); // Member, Mod, Admin, Owner
   const [loading, setLoading] = useState(false);
@@ -99,7 +100,7 @@ export default function Auth({ onLoginSuccess }) {
         }
       }
     } catch (err) {
-      setErrorMsg(err.message);
+      setErrorMsg(err.message || 'Authentication failed. Please try again.');
     } finally {
       setLoading(false);
       setCaptchaToken('');
@@ -201,13 +202,16 @@ export default function Auth({ onLoginSuccess }) {
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
               <input 
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-[#0d0d12] border border-[#262633] rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-slate-500"
+                className="w-full pl-10 pr-12 py-2.5 bg-[#0d0d12] border border-[#262633] rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-slate-500"
               />
+              <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
           </div>
 
