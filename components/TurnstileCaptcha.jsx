@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const SCRIPT_ID = 'cloudflare-turnstile-api';
 
-export default function TurnstileCaptcha({ onToken, resetKey = 0 }) {
+export default function TurnstileCaptcha({ onToken, onTokenRef: tokenRef, resetKey = 0 }) {
   const containerRef = useRef(null);
   const widgetIdRef = useRef(null);
   const onTokenRef = useRef(onToken);
@@ -17,9 +17,12 @@ export default function TurnstileCaptcha({ onToken, resetKey = 0 }) {
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
         theme: 'dark',
-        callback: (token) => onTokenRef.current?.(token),
-        'expired-callback': () => onTokenRef.current?.(''),
-        'error-callback': () => onTokenRef.current?.(''),
+        callback: (token) => {
+          onTokenRef.current?.(token);
+          tokenRef.current = token;
+        },
+        'expired-callback': () => { onTokenRef.current?.(''); tokenRef.current = ''; },
+        'error-callback': () => { onTokenRef.current?.(''); tokenRef.current = ''; },
       });
       setIsReady(true);
     } catch (error) {
@@ -73,9 +76,10 @@ export default function TurnstileCaptcha({ onToken, resetKey = 0 }) {
   useEffect(() => {
     if (widgetIdRef.current !== null && window.turnstile) {
       onTokenRef.current?.('');
+      tokenRef.current = '';
       window.turnstile.reset(widgetIdRef.current);
     }
-  }, [resetKey]);
+  }, [resetKey, tokenRef]);
 
   if (!siteKey) {
     return <p role="alert" className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2 text-center text-[11px] text-amber-200">CAPTCHA setup is required before account access is available.</p>;

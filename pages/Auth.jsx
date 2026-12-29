@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { Sparkles, Lock, Mail, User, Shield, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import TurnstileCaptcha from '../components/TurnstileCaptcha';
@@ -16,6 +16,7 @@ export default function Auth({ onLoginSuccess }) {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
+  const captchaTokenRef = useRef('');
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [userCount, setUserCount] = useState(null);
 
@@ -37,7 +38,8 @@ export default function Auth({ onLoginSuccess }) {
     setLoading(true);
     setErrorMsg('');
 
-    if (!TURNSTILE_CONFIGURED || !captchaToken) {
+    const submittedCaptchaToken = captchaTokenRef.current || captchaToken;
+    if (!TURNSTILE_CONFIGURED || !submittedCaptchaToken) {
       setErrorMsg('Complete the CAPTCHA challenge before continuing.');
       setLoading(false);
       return;
@@ -52,7 +54,7 @@ export default function Auth({ onLoginSuccess }) {
           email,
           password,
           options: {
-            captchaToken,
+            captchaToken: submittedCaptchaToken,
             data: {
               username: finalUsername,
               role: role
@@ -89,7 +91,7 @@ export default function Auth({ onLoginSuccess }) {
         const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
-          options: { captchaToken },
+          options: { captchaToken: submittedCaptchaToken },
         });
 
         if (error) throw error;
@@ -103,6 +105,7 @@ export default function Auth({ onLoginSuccess }) {
       setErrorMsg(err.message || 'Authentication failed. Please try again.');
     } finally {
       setLoading(false);
+      captchaTokenRef.current = '';
       setCaptchaToken('');
       setCaptchaResetKey((value) => value + 1);
     }
@@ -215,7 +218,7 @@ export default function Auth({ onLoginSuccess }) {
             </div>
           </div>
 
-          <TurnstileCaptcha onToken={setCaptchaToken} resetKey={captchaResetKey} />
+          <TurnstileCaptcha onToken={setCaptchaToken} onTokenRef={captchaTokenRef} resetKey={captchaResetKey} />
 
           {/* Submit Button */}
           <button
