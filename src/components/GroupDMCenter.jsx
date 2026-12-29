@@ -3,8 +3,10 @@ import { ImagePlus, Loader2, MessageSquare, Plus, Search, Send, UserMinus, UserP
 import { supabase } from '../supabaseClient';
 import { uploadToTelegram } from '../lib/telegramMedia';
 import { appAsset } from '../lib/appAsset';
+import { useTranslation } from 'react-i18next';
 
 export default function GroupDMCenter({ user, onClose }) {
+  const { t } = useTranslation();
   const [groups, setGroups] = useState([]);
   const [activeGroup, setActiveGroup] = useState(null);
   const [members, setMembers] = useState([]);
@@ -139,8 +141,8 @@ export default function GroupDMCenter({ user, onClose }) {
     if (sendError) { setDraft(content); setError(sendError.message); }
   };
 
-  return <div className="fixed inset-0 z-[180] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-6" role="dialog" aria-modal="true" aria-label="Group direct messages">
-    <section className="flex h-[min(850px,94vh)] w-full max-w-6xl overflow-hidden rounded-3xl border border-white/10 bg-[#10121a] text-white shadow-2xl">
+  return <div className="fixed inset-0 z-[180] flex items-center justify-center bg-black/80 p-2 backdrop-blur-md sm:p-6" role="dialog" aria-modal="true" aria-label={t('group_direct_messages')}>
+    <section className="flex h-[min(850px,94vh)] max-h-[94vh] w-full max-w-6xl overflow-hidden rounded-2xl border border-white/10 bg-[#10121a] text-white shadow-2xl sm:rounded-3xl">
       <aside className="flex w-72 shrink-0 flex-col border-r border-white/10 bg-[#151720] max-sm:w-20">
         <div className="flex items-center gap-2 border-b border-white/10 p-4"><div className="min-w-0 flex-1 max-sm:hidden"><p className="text-[10px] font-black uppercase tracking-[.18em] text-indigo-200">Messages</p><h2 className="truncate text-lg font-black">Your groups</h2></div><button type="button" onClick={() => setShowCreate(true)} title="Create group" className="rounded-xl bg-indigo-500 p-2.5 text-white hover:bg-indigo-400"><Plus className="h-4 w-4" /></button><button type="button" onClick={onClose} title="Close" className="rounded-xl p-2 text-slate-400 hover:bg-white/10"><X className="h-4 w-4" /></button></div>
         <div className="flex-1 space-y-1 overflow-y-auto p-2">{groups.map((group) => <button key={group.id} type="button" onClick={() => setActiveGroup(group)} className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition ${activeGroup?.id === group.id ? 'bg-indigo-400/15' : 'hover:bg-white/[0.05]'}`}><span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-400/15 text-indigo-100">{group.avatar_url ? <img src={group.avatar_url} alt="" className="h-full w-full object-cover" /> : <Users className="h-5 w-5" />}</span><span className="min-w-0 max-sm:hidden"><span className="block truncate text-xs font-bold">{group.name}</span><span className="text-[10px] text-slate-500">Group conversation</span></span></button>)}{!groups.length && <p className="p-3 text-center text-[10px] text-slate-500 max-sm:hidden">Create your first group.</p>}</div>
@@ -153,6 +155,50 @@ export default function GroupDMCenter({ user, onClose }) {
         </> : <div className="grid flex-1 place-content-center p-6 text-center"><Users className="mx-auto mb-4 h-10 w-10 text-indigo-200" /><h3 className="text-lg font-black">Group conversations</h3><p className="mt-2 max-w-sm text-xs leading-5 text-slate-400">Create a private group, add friends, and keep your conversation in one place.</p><button type="button" onClick={() => setShowCreate(true)} className="mx-auto mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-4 py-3 text-xs font-black"><Plus className="h-4 w-4" />Create group</button></div>}
       </main>
     </section>
-    {showCreate && <div className="fixed inset-0 z-[190] grid place-items-center bg-black/70 p-3"><form onSubmit={createGroup} className="w-full max-w-lg space-y-4 rounded-3xl border border-white/10 bg-[#171922] p-5 shadow-2xl"><header className="flex items-center"><div className="flex-1"><p className="text-[10px] font-black uppercase tracking-wider text-indigo-200">New conversation</p><h3 className="mt-1 text-xl font-black">Create a group</h3></div><button type="button" onClick={() => setShowCreate(false)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10"><X className="h-4 w-4" /></button></header><label className="block text-xs font-bold text-slate-300">Group name<input required maxLength={80} value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="Weekend friends" className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white" /></label><label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-white/15 p-3 text-xs text-slate-300"><ImagePlus className="h-5 w-5 text-indigo-200" />{groupImage?.name || 'Add a group picture'}<input type="file" accept="image/*" onChange={(event) => setGroupImage(event.target.files?.[0] || null)} className="sr-only" /></label><div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-500" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find people by username" className="w-full rounded-xl border border-white/10 bg-black/20 py-3 pl-10 pr-3 text-xs text-white" />{results.length > 0 && <div className="mt-1 max-h-36 overflow-y-auto rounded-xl border border-white/10 bg-[#10121a] p-1">{results.map((profile) => <button key={profile.id} type="button" onClick={() => setSelectedIds((ids) => ids.includes(profile.id) ? ids.filter((id) => id !== profile.id) : [...ids, profile.id])} className={`flex w-full items-center gap-2 rounded-lg p-2 text-left text-xs ${selectedIds.includes(profile.id) ? 'bg-indigo-400/15' : 'hover:bg-white/5'}`}><img src={profile.avatar_url || appAsset('hangin-icon.png')} alt="" className="h-7 w-7 rounded-full object-cover" /><span className="flex-1">{displayName(profile)} <span className="text-slate-500">@{profile.username}</span></span><span>{selectedIds.includes(profile.id) ? '✓ Added' : <UserPlus className="h-4 w-4" />}</span></button>)}</div>}</div>{selectedIds.length > 0 && <p className="text-[10px] text-slate-400">{selectedIds.length} people selected</p>}{error && <p className="text-xs text-rose-300">{error}</p>}<footer className="flex justify-end gap-2"><button type="button" onClick={() => setShowCreate(false)} className="rounded-xl px-4 py-2.5 text-xs text-slate-400">Cancel</button><button type="submit" disabled={busy || !groupName.trim()} className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-xs font-black disabled:opacity-50">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Create group</button></footer></form></div>}
+    {showCreate && (
+      <div className="fixed inset-0 z-[190] grid max-h-[100dvh] place-items-center overflow-y-auto bg-black/70 p-3">
+        <form onSubmit={createGroup} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/10 bg-[#171922] p-5 shadow-2xl">
+          <header className="flex items-center">
+            <div className="flex-1">
+              <p className="text-[10px] font-black uppercase tracking-wider text-indigo-200">{t('new_conversation')}</p>
+              <h3 className="mt-1 text-xl font-black">{t('create_group')}</h3>
+            </div>
+            <button type="button" onClick={() => setShowCreate(false)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10" aria-label={t('close')}><X className="h-4 w-4" /></button>
+          </header>
+          <div className="mt-4 space-y-4">
+            <label className="block text-xs font-bold text-slate-300">
+              {t('group_name')}
+              <input required maxLength={80} value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="Weekend friends" className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white" />
+            </label>
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-white/15 p-3 text-xs text-slate-300">
+              <ImagePlus className="h-5 w-5 text-indigo-200" />
+              {groupImage?.name || t('add_group_picture')}
+              <input type="file" accept="image/*" onChange={(event) => setGroupImage(event.target.files?.[0] || null)} className="sr-only" />
+            </label>
+            <div className="relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('find_people_by_username')} className="w-full rounded-xl border border-white/10 bg-black/20 py-3 pl-10 pr-3 text-xs text-white" />
+              {results.length > 0 && (
+                <div className="mt-1 max-h-36 overflow-y-auto rounded-xl border border-white/10 bg-[#10121a] p-1">
+                  {results.map((profile) => (
+                    <button key={profile.id} type="button" onClick={() => setSelectedIds((ids) => ids.includes(profile.id) ? ids.filter((id) => id !== profile.id) : [...ids, profile.id])} className={`flex w-full items-center gap-2 rounded-lg p-2 text-left text-xs ${selectedIds.includes(profile.id) ? 'bg-indigo-400/15' : 'hover:bg-white/5'}`}>
+                      <img src={profile.avatar_url || appAsset('hangin-icon.png')} alt="" className="h-7 w-7 rounded-full object-cover" />
+                      <span className="min-w-0 flex-1 truncate">{displayName(profile)} <span className="text-slate-500">@{profile.username}</span></span>
+                      <span>{selectedIds.includes(profile.id) ? '✓ Added' : <UserPlus className="h-4 w-4" />}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {selectedIds.length > 0 && <p className="text-[10px] text-slate-400">{t('people_selected', { count: selectedIds.length })}</p>}
+            {error && <p className="text-xs text-rose-300">{error}</p>}
+            <footer className="flex justify-end gap-2">
+              <button type="button" onClick={() => setShowCreate(false)} className="rounded-xl px-4 py-2.5 text-xs text-slate-400">{t('cancel')}</button>
+              <button type="submit" disabled={busy || !groupName.trim()} className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-xs font-black disabled:opacity-50">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{t('create_group')}</button>
+            </footer>
+          </div>
+        </form>
+      </div>
+    )}
   </div>;
 }

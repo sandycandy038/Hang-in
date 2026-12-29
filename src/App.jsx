@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, NavLink, useNavigate, useParams, useLocation } from 'react-router-dom';
-import { Compass, MessageSquare, ShieldAlert, PlusCircle, LogIn, Settings, Link2, ShoppingBag, Coins, X, Check, Sparkles, Heart, BookOpen, Bot, Users } from 'lucide-react';
+import { Compass, MessageSquare, ShieldAlert, PlusCircle, LogIn, Settings, Link2, ShoppingBag, Coins, X, Check, Sparkles, Heart, BookOpen, Bot, Users, Bell, UserRound } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 
@@ -327,7 +327,7 @@ function MainLayout() {
       
       {/* Header */}
       <header 
-        className="h-16 shrink-0 border-b px-6 flex items-center justify-between sticky top-0 z-40 shadow-md backdrop-blur-md transition-colors duration-300"
+        className="site-header h-16 shrink-0 border-b px-6 flex items-center justify-between sticky top-0 z-40 shadow-md backdrop-blur-md transition-colors duration-300"
         style={{ 
           backgroundColor: `${theme.bgSecondary}e6`, 
           borderColor: 'rgba(255, 255, 255, 0.1)' 
@@ -348,7 +348,7 @@ function MainLayout() {
         </Link>
 
         {/* Navigation Links */}
-        <nav className="flex items-center gap-2">
+        <nav className="site-nav flex items-center gap-2">
           <NavLink 
             to="/" 
             className={({ isActive }) => `flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
@@ -390,7 +390,7 @@ function MainLayout() {
         </nav>
 
         {/* Controls */}
-        <div className="flex items-center gap-3">
+        <div className="site-controls flex items-center gap-3">
           {session && <NotificationCenter userId={session.user.id} />}
           {session && <button type="button" onClick={() => { fetchUserProfile(session.user.id); setIsStoriesOpen(true); }} className="inline-flex items-center gap-2 rounded-xl border border-fuchsia-300/15 bg-fuchsia-300/[0.07] px-3 py-2.5 text-xs font-extrabold text-fuchsia-100 transition hover:border-fuchsia-200/30 hover:bg-fuchsia-300/15" title="Stories"><BookOpen className="h-4 w-4" /><span className="hidden sm:inline">Stories</span></button>}
           {session && <button type="button" onClick={() => { fetchUserProfile(session.user.id); setIsAvatarShopOpen(true); }} className="inline-flex items-center gap-2 rounded-xl border border-amber-300/15 bg-amber-300/[0.07] px-3 py-2.5 text-xs font-extrabold text-amber-100 transition hover:border-amber-200/30 hover:bg-amber-300/15" title="Avatar decoration shop"><ShoppingBag className="h-4 w-4" /><span className="hidden sm:inline">Shop</span><span className="rounded-md bg-black/20 px-1.5 py-0.5 tabular-nums">{isWebsiteOwner(userProfile?.role) ? '∞' : Number(userProfile?.hangin_points || 0).toLocaleString()}</span></button>}
@@ -436,12 +436,12 @@ function MainLayout() {
       </header>
 
       {/* Main Layout */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="site-main-layout flex min-h-0 flex-1 overflow-hidden">
         
         {/* Sidebar (الشريط الجانبي للـ Hangs - يظهر فقط إذا كان هناك session للمستخدم) */}
         {session && (
           <aside 
-            className="w-20 shrink-0 border-r flex flex-col items-center py-4 gap-4 overflow-y-auto transition-colors duration-300"
+            className="site-hangs-sidebar w-20 shrink-0 border-r flex flex-col items-center py-4 gap-4 overflow-y-auto transition-colors duration-300"
             style={{ 
               backgroundColor: theme.bgSecondary, 
               borderColor: 'rgba(255, 255, 255, 0.08)' 
@@ -476,7 +476,7 @@ function MainLayout() {
         )}
 
         {/* Content Area */}
-        <main className={`min-h-0 flex-1 ${isHangChatRoute ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+        <main className={`site-content min-h-0 flex-1 ${isHangChatRoute ? 'overflow-hidden' : 'overflow-y-auto'}`}>
           <Routes>
             <Route path="/" element={<Explore logo={logoUrl} onHangJoined={handleHangAdded} />} />
             <Route path="/hang/:hangId" element={<HangView user={session?.user} userProfile={userProfile} onLeave={handleHangAdded} onOpenStories={openStoriesFor} />} />
@@ -491,6 +491,21 @@ function MainLayout() {
           </Routes>
         </main>
       </div>
+
+      <nav className="mobile-bottom-nav" aria-label="Main navigation">
+        <NavLink to="/" end className={({ isActive }) => `mobile-bottom-nav-item ${isActive ? 'is-active' : ''}`}>
+          <Compass aria-hidden="true" /><span>{t('explore')}</span>
+        </NavLink>
+        <NavLink to="/dms" className={({ isActive }) => `mobile-bottom-nav-item ${isActive ? 'is-active' : ''}`}>
+          <span className="mobile-bottom-nav-icon"><MessageSquare aria-hidden="true" />{unreadDmsCount > 0 && <i>{unreadDmsCount > 99 ? '99+' : unreadDmsCount}</i>}</span><span>{t('dms')}</span>
+        </NavLink>
+        {session && <button type="button" className="mobile-bottom-nav-item" onClick={() => window.dispatchEvent(new Event('hangin:open-notifications'))}>
+          <Bell aria-hidden="true" /><span>{t('notifications')}</span>
+        </button>}
+        {session ? <NavLink to="/profile" className={({ isActive }) => `mobile-bottom-nav-item mobile-bottom-nav-you ${isActive ? 'is-active' : ''}`}>
+          <span className="mobile-bottom-nav-avatar"><img src={userProfile?.avatar_url || logoUrl} alt="" /><i /></span><span>You</span>
+        </NavLink> : <NavLink to="/auth" className={({ isActive }) => `mobile-bottom-nav-item ${isActive ? 'is-active' : ''}`}><UserRound aria-hidden="true" /><span>Sign in</span></NavLink>}
+      </nav>
 
       {session?.user && <DirectCall user={session.user} currentProfile={userProfile} mediaDisabled={!!userProfile?.is_permanently_banned || isPenaltyActive(userProfile?.media_muted_until) || isPenaltyActive(userProfile?.banned_until)} />}
 

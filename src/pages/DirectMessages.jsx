@@ -12,6 +12,7 @@ import EmojiPicker from '../components/EmojiPicker';
 import VoiceMessagePlayer from '../components/VoiceMessagePlayer';
 import { getMessageDateTime, getMessageDayKey, getMessageDayLabel } from '../lib/messageDates';
 import { AVATAR_SHOP } from '../data/avatarShop';
+import { parseStoryReplyText } from '../utils/storyReply';
 
 import {
   MessageSquare,
@@ -1338,6 +1339,7 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
                   const showDateDivider = index === 0 || getMessageDayKey(messages[index - 1]?.created_at) !== getMessageDayKey(msg.created_at);
                   const isMedia = isMediaUrl(msg.text);
                   const mediaKind = getMediaKind(msg.text);
+                  const storyReply = parseStoryReplyText(msg.text);
                   const isEditing = editingMsgId === msg.id;
 
                   return (
@@ -1359,7 +1361,7 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
                           </button>
                           {isMe ? (
                             <>
-                              {!isMedia && (
+                              {!isMedia && !storyReply && (
                                 <button
                                   onClick={() => handleStartEdit(msg)}
                                   className="p-1 hover:bg-white/10 rounded text-indigo-400"
@@ -1376,6 +1378,20 @@ export default function DirectMessages({ user, onOpenStories, onOpenGroups }) {
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </>
+                          ) : storyReply ? (
+                            <div className="max-w-sm overflow-hidden rounded-2xl border border-indigo-300/20 bg-gradient-to-br from-indigo-400/[0.10] to-fuchsia-400/[0.05] p-3">
+                              <div className="flex items-center gap-2.5">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-300/15 text-indigo-200"><MessageSquare className="h-4 w-4" /></span>
+                                <div className="min-w-0"><p className="text-[9px] font-black tracking-[0.12em] text-indigo-200">REPLIED TO A STORY</p><p className="truncate text-xs font-extrabold text-white">{storyReply.author}</p></div>
+                              </div>
+                              <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-black/20 p-2">
+                                {storyReply.mediaUrl && storyReply.mediaType !== 'video' ? <img src={storyReply.mediaUrl} alt="Story preview" className="h-14 w-12 shrink-0 rounded-lg object-cover" /> : <span className="flex h-14 w-12 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-xs text-slate-300">{storyReply.mediaType === 'video' ? '▶' : 'STORY'}</span>}
+                                <div className="min-w-0"><p className="line-clamp-2 text-[11px] font-bold text-slate-200">{storyReply.caption || (storyReply.mediaType === 'video' ? 'Video story' : 'Photo story')}</p><p className="mt-1 text-[9px] text-slate-500">Story</p></div>
+                              </div>
+                              <div className="my-2 h-0.5 w-6 rounded-full bg-indigo-300/70" />
+                              <div className="whitespace-pre-wrap break-words text-sm leading-6 text-[#dbdee1]">{renderDirectText(storyReply.reply)}</div>
+                              {msg.is_edited && <span className="ml-2 text-[10px] italic opacity-60">(edited)</span>}
+                            </div>
                           ) : (
                             <button
                               onClick={() => {

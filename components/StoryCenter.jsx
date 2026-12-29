@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Camera, Check, ChevronLeft, ChevronRight, Heart, Loader2, MessageCircle, Send, Trash2, Upload, X } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { uploadToTelegram } from '../lib/telegramMedia';
+import { createStoryReplyText } from '../src/utils/storyReply';
 
 const STORY_AUDIENCES = [
   { id: 'everyone', label: 'Everyone' },
@@ -108,7 +109,7 @@ export default function StoryCenter({ user, initialAudience = 'everyone', initia
     event.preventDefault();
     if (!activeStory || !reply.trim() || activeStory.user_id === user.id) return;
     const storyDescription = activeStory.caption?.trim() || (activeStory.media_type === 'video' ? 'Video story' : 'Photo story');
-    const text = `Story reply · ${activeStory.author?.username || 'your'}\n“${storyDescription}”\n\n${reply.trim()}`;
+    const text = createStoryReplyText({ storyId: activeStory.id, author: activeStory.author?.username || 'Member', mediaUrl: activeStory.media_url, mediaType: activeStory.media_type, caption: storyDescription, reply: reply.trim() });
     const { error: replyError } = await supabase.from('direct_messages').insert({ sender_id: user.id, receiver_id: activeStory.user_id, text });
     if (replyError) setError(`Could not send the story reply: ${replyError.message}`);
     else { setReply(''); setNotice('Story reply sent in DMs.'); }

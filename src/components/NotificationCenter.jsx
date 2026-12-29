@@ -99,7 +99,7 @@ export default function NotificationCenter({ userId }) {
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-rose-500 px-1 text-center text-[9px] font-black leading-5 text-white">{unreadCount > 99 ? '99+' : unreadCount}</span>}
       </button>
-      {open && <section className="absolute right-0 top-[calc(100%+0.65rem)] z-[100] flex max-h-[min(75vh,540px)] w-[min(380px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#14151d] shadow-2xl" aria-label={t('notifications')}>
+      {open && <section className="site-notification-panel absolute right-0 top-[calc(100%+0.65rem)] z-[100] flex max-h-[min(75vh,540px)] w-[min(380px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#14151d] shadow-2xl" aria-label={t('notifications')}>
         <header className="flex items-center justify-between gap-2 border-b border-white/[0.08] px-4 py-3">
           <div><h2 className="text-sm font-black text-white">{t('notifications')}</h2><p className="text-[10px] text-slate-500">{unreadCount ? t('unread_count', { count: unreadCount }) : t('all_caught_up')}</p></div>
           <div className="flex items-center gap-1"><button type="button" onClick={markAllRead} disabled={!unreadCount} title={t('mark_all_read')} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white disabled:opacity-40"><CheckCheck className="h-4 w-4" /></button><button type="button" onClick={() => setOpen(false)} aria-label={t('close')} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button></div>
