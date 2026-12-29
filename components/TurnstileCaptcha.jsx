@@ -8,7 +8,7 @@ export default function TurnstileCaptcha({ onToken, onTokenRef: tokenRef, resetK
   const onTokenRef = useRef(onToken);
   const [loadError, setLoadError] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || import.meta.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY;
 
   const renderWidget = useCallback(() => {
     if (!window.turnstile || !containerRef.current || widgetIdRef.current !== null) return;
