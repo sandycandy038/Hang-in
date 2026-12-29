@@ -33,12 +33,17 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Verify CAPTCHA site key is configured
+        env:
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+        run: test -n "$VITE_TURNSTILE_SITE_KEY"
       - name: Build site
         run: npm run build
         env:
           VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
       - name: Add SPA route fallback
         run: cp dist/index.html dist/404.html
       - name: Upload Pages artifact
