@@ -7,6 +7,7 @@ export default function TurnstileCaptcha({ onToken, onTokenRef: tokenRef, resetK
   const widgetIdRef = useRef(null);
   const onTokenRef = useRef(onToken);
   const [loadError, setLoadError] = useState(false);
+  const [widgetErrorCode, setWidgetErrorCode] = useState('');
   const [isReady, setIsReady] = useState(false);
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || import.meta.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY;
 
@@ -18,11 +19,18 @@ export default function TurnstileCaptcha({ onToken, onTokenRef: tokenRef, resetK
         sitekey: siteKey,
         theme: 'dark',
         callback: (token) => {
+          setLoadError(false);
+          setWidgetErrorCode('');
           onTokenRef.current?.(token);
           tokenRef.current = token;
         },
         'expired-callback': () => { onTokenRef.current?.(''); tokenRef.current = ''; },
-        'error-callback': () => { onTokenRef.current?.(''); tokenRef.current = ''; },
+        'error-callback': (errorCode) => {
+          onTokenRef.current?.('');
+          tokenRef.current = '';
+          setWidgetErrorCode(String(errorCode || ''));
+          setLoadError(true);
+        },
       });
       setIsReady(true);
     } catch (error) {
@@ -87,7 +95,7 @@ export default function TurnstileCaptcha({ onToken, onTokenRef: tokenRef, resetK
 
   return <div className="space-y-1">
     <div ref={containerRef} className="flex min-h-[66px] justify-center" />
-    {loadError && <p role="alert" className="text-center text-[11px] text-rose-300">تعذر تحميل الكابتشا. تأكدي من إعداد مفتاح الموقع والسماح بـ challenges.cloudflare.com.</p>}
+    {loadError && <p role="alert" className="text-center text-[11px] text-rose-300">تعذر إكمال CAPTCHA. تحققي من صحة المفتاح وإضافة نطاق هذا الموقع إلى قائمة النطاقات المسموح بها في Cloudflare Turnstile.{widgetErrorCode && ` (رمز الخطأ: ${widgetErrorCode})`}</p>}
     {!loadError && !isReady && <p role="status" className="text-center text-[11px] text-slate-400">جاري تحميل اختبار التحقق…</p>}
   </div>;
 }

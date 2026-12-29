@@ -1,6 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabaseClient';
-import { Sparkles, Lock, Mail, User, ArrowRight } from 'lucide-react';
+import { Lock, Mail, User, ArrowRight } from 'lucide-react';
+import TurnstileCaptcha from '../../components/TurnstileCaptcha';
+
+const TURNSTILE_CONFIGURED = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY || import.meta.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY);
 
 export default function Auth({ onLoginSuccess }) {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -12,6 +15,9 @@ export default function Auth({ onLoginSuccess }) {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [authNotice, setAuthNotice] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const captchaTokenRef = useRef('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const logoUrl = `${import.meta.env.BASE_URL}hangin-icon.png`;
 
@@ -32,6 +38,14 @@ export default function Auth({ onLoginSuccess }) {
     setErrorMsg('');
     setAuthNotice('');
 
+    const needsCaptcha = !isRecoveryMode;
+    const submittedCaptchaToken = captchaTokenRef.current || captchaToken;
+    if (needsCaptcha && (!TURNSTILE_CONFIGURED || !submittedCaptchaToken)) {
+      setErrorMsg('Complete the CAPTCHA challenge before continuing.');
+      setLoading(false);
+      return;
+    }
+
     try {
       if (isRecoveryMode) {
         const { data, error } = await supabase.auth.updateUser({ password });
@@ -42,6 +56,7 @@ export default function Auth({ onLoginSuccess }) {
       } else if (isResetMode) {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
+          captchaToken: submittedCaptchaToken,
         });
         if (error) throw error;
         setAuthNotice('Password reset email sent. Check your inbox.');
@@ -53,6 +68,7 @@ export default function Auth({ onLoginSuccess }) {
           email,
           password,
           options: {
+            captchaToken: submittedCaptchaToken,
             data: { username: finalUsername, avatar_url: logoUrl }
           }
         });
@@ -89,6 +105,7 @@ export default function Auth({ onLoginSuccess }) {
         const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
+          options: { captchaToken: submittedCaptchaToken },
         });
 
         if (error) throw error;
@@ -108,6 +125,9 @@ export default function Auth({ onLoginSuccess }) {
         : `The request failed${errorCode}. Check your connection and try again.`));
     } finally {
       setLoading(false);
+      captchaTokenRef.current = '';
+      setCaptchaToken('');
+      setCaptchaResetKey((value) => value + 1);
     }
   };
 
@@ -190,10 +210,17 @@ export default function Auth({ onLoginSuccess }) {
               />
             </div>
           </div>}
+          {!isRecoveryMode && (
+            <TurnstileCaptcha
+              onToken={setCaptchaToken}
+              onTokenRef={captchaTokenRef}
+              resetKey={captchaResetKey}
+            />
+          )}
 {/* Submit Button */}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || (!isRecoveryMode && (!TURNSTILE_CONFIGURED || !captchaToken))}
             className="w-full py-3 mt-2 rounded-xl bg-slate-200 text-black font-extrabold text-sm hover:bg-white transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <span>{loading ? 'Processing...' : (isRecoveryMode ? 'Save new password' : isResetMode ? 'Send reset link' : isSignUp ? 'Create Account' : 'Sign In')}</span>
@@ -206,13 +233,26 @@ export default function Auth({ onLoginSuccess }) {
           {isResetMode ? 'Remembered it?' : isSignUp ? 'Already have an account?' : "Don't have an account yet?"}{' '}
           <button 
             type="button"
-            onClick={() => { if (isResetMode) setIsResetMode(false); else setIsSignUp(!isSignUp); setErrorMsg(''); }}
+            onClick={() => {
+              if (isResetMode) setIsResetMode(false);
+              else setIsSignUp(!isSignUp);
+              setErrorMsg('');
+              captchaTokenRef.current = '';
+              setCaptchaToken('');
+              setCaptchaResetKey((value) => value + 1);
+            }}
             className="text-white font-bold underline hover:text-slate-300 ml-1"
           >
             {isResetMode ? 'Back to sign in' : isSignUp ? 'Sign In' : 'Sign Up'}
           </button>
         </div>}
-        {!isSignUp && !isResetMode && !isRecoveryMode && <button type="button" onClick={() => { setIsResetMode(true); setErrorMsg(''); }} className="mt-3 w-full text-center text-xs font-bold text-indigo-300 hover:text-white">Forgot password?</button>}
+        {!isSignUp && !isResetMode && !isRecoveryMode && <button type="button" onClick={() => {
+          setIsResetMode(true);
+          setErrorMsg('');
+          captchaTokenRef.current = '';
+          setCaptchaToken('');
+          setCaptchaResetKey((value) => value + 1);
+        }} className="mt-3 w-full text-center text-xs font-bold text-indigo-300 hover:text-white">Forgot password?</button>}
 
       </div>
     </div>
