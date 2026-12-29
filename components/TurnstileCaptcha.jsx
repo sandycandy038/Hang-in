@@ -7,18 +7,25 @@ export default function TurnstileCaptcha({ onToken, resetKey = 0 }) {
   const widgetIdRef = useRef(null);
   const onTokenRef = useRef(onToken);
   const [loadError, setLoadError] = useState(false);
+  const [isReady, setIsReady] = useState(false);
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
   const renderWidget = useCallback(() => {
     if (!window.turnstile || !containerRef.current || widgetIdRef.current !== null) return;
-    setLoadError(false);
-    widgetIdRef.current = window.turnstile.render(containerRef.current, {
-      sitekey: siteKey,
-      theme: 'dark',
-      callback: (token) => onTokenRef.current?.(token),
-      'expired-callback': () => onTokenRef.current?.(''),
-      'error-callback': () => onTokenRef.current?.(''),
-    });
+    try {
+      setLoadError(false);
+      widgetIdRef.current = window.turnstile.render(containerRef.current, {
+        sitekey: siteKey,
+        theme: 'dark',
+        callback: (token) => onTokenRef.current?.(token),
+        'expired-callback': () => onTokenRef.current?.(''),
+        'error-callback': () => onTokenRef.current?.(''),
+      });
+      setIsReady(true);
+    } catch (error) {
+      console.error('Turnstile could not render:', error);
+      setLoadError(true);
+    }
   }, [siteKey]);
 
   useEffect(() => { onTokenRef.current = onToken; }, [onToken]);
@@ -26,7 +33,12 @@ export default function TurnstileCaptcha({ onToken, resetKey = 0 }) {
   useEffect(() => {
     if (!siteKey || !containerRef.current) return undefined;
     let disposed = false;
+    setLoadError(false);
+    setIsReady(false);
     let script = document.getElementById(SCRIPT_ID);
+    const timeout = window.setTimeout(() => {
+      if (!disposed && widgetIdRef.current === null) setLoadError(true);
+    }, 12000);
     if (window.turnstile) renderWidget();
     else {
       if (!script) {
@@ -54,6 +66,7 @@ export default function TurnstileCaptcha({ onToken, resetKey = 0 }) {
         window.turnstile.remove(widgetIdRef.current);
         widgetIdRef.current = null;
       }
+      window.clearTimeout(timeout);
     };
   }, [siteKey, renderWidget]);
 
@@ -70,6 +83,7 @@ export default function TurnstileCaptcha({ onToken, resetKey = 0 }) {
 
   return <div className="space-y-1">
     <div ref={containerRef} className="flex min-h-[66px] justify-center" />
-    {loadError && <p role="alert" className="text-center text-[11px] text-rose-300">تعذر تحميل الكابتشا. تأكدي من الاتصال والسماح بـ challenges.cloudflare.com.</p>}
+    {loadError && <p role="alert" className="text-center text-[11px] text-rose-300">تعذر تحميل الكابتشا. تأكدي من إعداد مفتاح الموقع والسماح بـ challenges.cloudflare.com.</p>}
+    {!loadError && !isReady && <p role="status" className="text-center text-[11px] text-slate-400">جاري تحميل اختبار التحقق…</p>}
   </div>;
 }
